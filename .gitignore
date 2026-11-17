@@ -1,0 +1,24 @@
+# Secrets / machine-local overrides
+.env
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Editors / OS
+.vscode/*
+!.vscode/launch.json
+.idea/
+Thumbs.db
+.DS_Store
+
+# Local scratch output
+scratch/
+*.log
+
+# Local cache of loaded periods (rebuilt automatically)
+data/
+
+# Exported reports (contain employee numbers)
+reports/

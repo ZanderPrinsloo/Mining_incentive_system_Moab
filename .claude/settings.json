@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -m pytest -v)",
+      "Bash(python -c ' *)",
+      "Bash(rm -f extracted.js)",
+      "Bash(curl -s -o /dev/null -w \"root: %{http_code}\\\\n\" --max-time 8 http://localhost:5000/)"
+    ]
+  }
+}

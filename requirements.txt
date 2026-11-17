@@ -1,0 +1,8 @@
+Flask>=3.1
+# 2.0.x: 2.1 hard-imports compiled extensions, which Windows Application Control blocks here;
+# 2.0 falls back to pure Python when they fail to load.
+SQLAlchemy>=2.0,<2.1
+pyodbc>=5.0
+python-dotenv>=1.0
+PyYAML>=6.0
+openpyxl>=3.1

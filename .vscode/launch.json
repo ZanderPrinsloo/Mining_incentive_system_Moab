@@ -1,0 +1,23 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run Moab Khotsong Dashboard",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/run_web.py",
+            "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            // Flask's auto-reloader starts a second process the debugger can't follow.
+            "env": { "WEB_DEBUG": "false" },
+            // Open the dashboard in the browser once the server is up.
+            "serverReadyAction": {
+                "pattern": "Running on (http://[^\\s]+)",
+                "uriFormat": "%s",
+                "action": "openExternally"
+            }
+        }
+    ]
+}

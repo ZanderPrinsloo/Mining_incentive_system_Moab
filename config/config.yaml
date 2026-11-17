@@ -1,0 +1,29 @@
+# Committed defaults. Machine-specific values (server, database, credentials)
+# belong in .env, which overrides anything here. See config/settings.py.
+
+database:
+  # Moab Khotsong bonus database (iCalc, business unit MA).
+  server: ICALC2000\DEVELOPMENT
+  name: STPTM15000
+  driver: ODBC Driver 17 for SQL Server
+  trusted_connection: true   # Windows authentication for local dev
+  username: ""
+  password: ""
+  trust_server_certificate: true
+
+web:
+  host: 0.0.0.0   # listen on all network cards so other PCs on the network can open it
+  port: 5000
+  debug: true
+
+scope:
+  # The stope team participants (PAYROLL rows with TABLENAME = PARTICIPANTSEARN: codes KA stope team,
+  # 52 face advance, HM top-up and 71 safety): the direct crews on GANGLINKEARN (BREAKNET = breaking gang,
+  # CLEANNET = cleaning gang, BACKFILL = backfill / centre gully crew), and the in-direct participants
+  # (EQUIPPING: equipping crews on GANGLINKEARN and the section-linked gangs paid on section averages).
+  # MinersEarn (stope miners, TABLENAME = MINERSEARN) is excluded and never read.
+  gang_types:
+    - BREAKNET
+    - CLEANNET
+    - BACKFILL
+    - EQUIPPING
