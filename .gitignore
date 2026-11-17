@@ -16,6 +16,7 @@ Thumbs.db
 # Local scratch output
 scratch/
 *.log
+logs/
 
 # Local cache of loaded periods (rebuilt automatically)
 data/

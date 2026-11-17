@@ -79,4 +79,4 @@ the breaking bonus (full safety = 100% of breaking).
 
 Stoping width, condition (physical condition score), trigger and safety trigger, driller bonus (BF), Section 54, mid-month / month-end
 sweepings penalty, afternoon shift, store men, miners — replaced by Moab's own parts (face advance, top-up, sweepings bonus, area mined
-factor, Golden Control). The Doornkop "Bonus Policy Simulator" recalculated bonuses; at Moab the tab is read only ("Bonus Policy vs System").
+factor, Golden Control). The Moab "Bonus Policy Simulator" edits the system's RATES tables and scales each person's calculation parts by the change in the rate they were paid at (band lookups per workplace, month by month); difficult-mining factors are not editable yet.

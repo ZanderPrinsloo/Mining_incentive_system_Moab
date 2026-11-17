@@ -18,6 +18,7 @@ Verified data rules (see docs/data_model.md; re-check with scripts/verify_*.py):
 - The current calculation layout (all component columns) starts in 202010; earlier months are not shown.
 """
 import hashlib
+import json
 import math
 import os
 import pickle
@@ -294,9 +295,18 @@ def _workplaces(p):
                MAX({_num(prod, 'WPFACELENGTH')}) AS face_length,
                MAX({_num(prod, 'WPSWEEPINGDISTANCE')}) AS sweepings,
                MAX({_txt(prod, 'WIDERAISE')}) AS wide_raise,
-               MAX({_txt(prod, 'WPDIFFICULTYTYPE')}) AS difficulty
+               MAX({_txt(prod, 'WPDIFFICULTYTYPE')}) AS difficulty,
+               MAX({_num(prod, 'WPMAXCHANNELWIDTH')}) AS cw,
+               MAX({_num(prod, 'WPMAXDIP')}) AS dip,
+               MAX({_num(prod, 'WPMAXLEDGESQM')}) AS led,
+               MAX({_num(prod, 'WPCHANNELWIDTHRATE')}) AS ch_rate,
+               MAX({_num(prod, 'WPSTEEPSTOPERATE')}) AS st_rate,
+               MAX({_num(prod, 'WPLEDGERATE')}) AS le_rate,
+               MAX({_num(prod, 'WPDIFFICULTYRATE')}) AS diff_rate,
+               MAX({_num(prod, 'WPWIDERAISERATE')}) AS wr_rate
         FROM {prod} GROUP BY RTRIM(SECTION), RTRIM(WORKPLACE)"""):
         r["linked"] = r["workplace"] in linked
+        r["wr_raw"] = (r["wide_raise"] or "").strip()
         r["wide_raise"] = _flag(r["wide_raise"])
         if r["adj_m2"] is None:
             r["adj_m2"] = r["m2"]
@@ -447,7 +457,9 @@ def _load_period(p):
                MAX({_num(link, 'WORKPLACETOTALSQM_ADJ')}) AS adj_m2,
                MAX({_num(link, 'WPFACEADVANCE')}) AS face_advance,
                MAX({_num(link, 'WPSWEEPINGS')}) AS sweepings,
-               MAX({_txt(link, 'WPRATETYPE')}) AS rate_type
+               MAX({_txt(link, 'WPRATETYPE')}) AS rate_type,
+               MAX({_num(link, 'WORKPLACEEFFICIENCY')}) AS eff,
+               MAX({_num(link, 'WPMININGCONDITIONRATE')}) AS cond
         FROM {link} GROUP BY UPPER(RTRIM(GANG)), RTRIM(WORKPLACE)""")
 
     # Calc engine: one row per employee x gang x section; the bonus parts sit on the home row.
@@ -475,7 +487,9 @@ def _load_period(p):
                {_num(part, 'EMPLOYEETLRATE')} AS tl_rate,
                {_num(part, 'EMPLOYEEDESIGNATIONRATE')} AS designation_rate,
                {_txt(part, 'SAFETYREP_IND')} AS rep_ind,
-               {_txt(part, 'EMPLOYEEPENALTYIND')} AS penalty_ind
+               {_txt(part, 'EMPLOYEEPENALTYIND')} AS penalty_ind,
+               {_num0(part, 'AWOP_SHIFTS')} AS awop_shifts,
+               RTRIM(GANGTYPE) AS gang_type_raw
         FROM {part}
         WHERE {nz}""")
     for person in people:
@@ -1538,27 +1552,142 @@ def _settings(params):
     return out
 
 
+# Rate types the editable simulator can change (everything else in RATES is left as the system has it).
+SIM_FIXED_TYPES = ("STOPE TEAM BREAKING BONUS", "SAFETY PENALTY PRINT", "GCONTROL PENALTY PRINT", "SAFETYREP RATE",
+                   "SWEEPINGS RATE", "AWOP PENALTY PERCENTAGE", "GANGTYPE PERC", "TEAMLEADER FACTOR", "PERFORMANCE RATETYPE",
+                   "CHANNELWIDTH RATE", "STEEP STOPE RATE", "LEDGE RATE", "DIFFICULTY TYPE RATE", "WIDE RAISE RATE")
+
+
+def _sim_rates(p):
+    """RATES of period p for the types the simulator edits: {type: [[low, high, rate], ...]} (strings as stored)."""
+    R = system_parameters(p)["rates"]
+    topup_types = {r["rate"] for r in R.get("PERFORMANCE RATETYPE", [])}
+    out = {}
+    for t, rs in R.items():
+        if t in SIM_FIXED_TYPES or t in topup_types or t.endswith(" FACE ADVANCE BONUS") or t.endswith(" ADJUSTMENT RATE"):
+            out[t] = [[r["lo"], r["hi"], r["rate"]] for r in rs]
+    return out
+
+
+def _wp_row(w, pw):
+    one = lambda v: 1.0 if v is None else v
+    return [w["eff"] or 0.0, w["adj_m2"] or 0.0, one(w["cond"]), one(pw.get("adj_rate")),
+            pw.get("cw") or 0.0, pw.get("dip") or 0.0, pw.get("led") or 0.0,
+            one(pw.get("ch_rate")), one(pw.get("st_rate")), one(pw.get("le_rate")),
+            (pw.get("difficulty") or "").strip(), one(pw.get("diff_rate")),
+            pw.get("wr_raw") or "", one(pw.get("wr_rate"))]
+
+
+def _sim_model(f, periods_):
+    """Everything the browser needs to recalculate the bonus under edited settings.
+
+    The recalculation never rebuilds a bonus from scratch: it scales each person's real calculation parts (breaking,
+    sweepings, face advance, top-up, safety, safety rep) by how the edited settings change the rate that part was
+    paid at (looked up in the system's own RATES table for that month, band by band), then adds the difference to
+    what payroll paid. With nothing edited every ratio is 1, so Current equals payroll to the cent."""
+    sets, set_of, set_idx = [], {}, {}
+    for p in periods_:
+        rates = _sim_rates(p)
+        key = json.dumps(rates, sort_keys=True)
+        if key not in set_idx:
+            set_idx[key] = len(sets)
+            sets.append(rates)
+        set_of[p] = set_idx[key]
+
+    gangs, gang_ix = [], {}
+    cols = ["pi", "section", "gang_type", "gi", "paid_prod", "paid_safety", "has_calc", "brk", "sw", "fa", "tu", "pen",
+            "sb", "srep", "tl", "des", "awsh", "gtr", "wc", "rep"]
+    people = {c: [] for c in cols}
+    for pi, p in enumerate(periods_):
+        facts = period_facts(p)
+        prod_wp = {(w["section"], w["workplace"]): w for w in facts["workplaces"]}
+        wps = defaultdict(dict)                       # gang -> workplace -> row
+        for w in facts["gang_workplaces"]:
+            wps[w["gang"]].setdefault(w["workplace"], w)
+        crew_gangs = defaultdict(list)
+        for g in facts["gangs"]:
+            if g["crew"]:
+                crew_gangs[(g["section"], g["crew"].upper())].append(g["gang"])
+        for g in facts["gangs"]:
+            if not f.sec_ok(g["section"]):
+                continue
+            crew = {}
+            for name in (crew_gangs.get((g["section"], (g["crew"] or "").upper())) or [g["gang"]]):
+                for wk, w in wps.get(name, {}).items():
+                    crew.setdefault(wk, w)
+            gang_ix[(p, g["gang"])] = len(gangs)
+            gangs.append({
+                "pi": pi, "s": g["section"], "g": g["gang"], "t": g["gang_type"], "rs": set_of[p],
+                "m2c": g["crew_m2"] or 0.0, "fa": g["face_advance"] or 0.0, "rt": g["rate_type"] or "",
+                "tt": g["topup_type"] or "", "tr": g["topup_rate"] or 0.0, "si": g["safety_ind"],
+                "gc": g["gc_ind"] or "", "sp": g["safety_pct"], "sd": g["sweep_dist"] or 0.0,
+                "sf": g["sweep_factor"] or 0.0, "af": g["area_factor"] or 0.0,
+                "cb": g["gang_break"] or 0.0, "cs": g["gang_sweepings"] or 0.0, "cf": g["gang_safety"] or 0.0,
+                "ca": g["gang_fa"] or 0.0, "cu": g["gang_topup"] or 0.0,
+                # crew workplaces for the breaking rate: [m²/man, adjusted m², mining condition factor, adjustment factor,
+                # channel width, dip, ledge m², channel / steep / ledge factor, difficulty type, difficulty factor,
+                # wide raise flag, wide raise factor] (the raw survey values the difficult-mining factors are looked up from)
+                "bw": [_wp_row(w, prod_wp.get((g["section"], wk), {})) for wk, w in crew.items()],
+                # this gang's workplaces for the face advance rate: [rate type, m²]
+                "fw": [[w["rate_type"] or "", w["m2"] or 0.0] for w in wps.get(g["gang"], {}).values()],
+            })
+    return sets, set_of, gangs, gang_ix, cols, people
+
+
+
+def _sim_row(m, pi, gi, section, gang_type, paid_prod, paid_safety, cp):
+    """One person record of the simulator model: what payroll paid and the person's calculation parts."""
+    m["pi"].append(pi)
+    m["section"].append(section)
+    m["gang_type"].append(gang_type)
+    m["gi"].append(-1 if gi is None else gi)
+    m["paid_prod"].append(round(paid_prod, 4))
+    m["paid_safety"].append(round(paid_safety, 4))
+    m["has_calc"].append(1 if cp else 0)
+    for col, fld in (("brk", "breaking"), ("sw", "sweepings"), ("fa", "face_advance"), ("tu", "topup"),
+                     ("pen", "penalty"), ("sb", "safety_base"), ("srep", "safety_rep")):
+        m[col].append(round(cp[fld], 4) if cp else 0)
+    m["tl"].append(cp["tl_rate"] if cp and cp["tl_rate"] else 1.0)
+    m["des"].append(cp["designation_rate"] if cp and cp["designation_rate"] is not None else 1.0)
+    m["awsh"].append(cp["awop_shifts"] if cp else 0)
+    m["gtr"].append((cp["gang_type_raw"] or "") if cp else "")
+    m["wc"].append((cp["wagecode"] or "") if cp else "")
+    m["rep"].append((cp["rep_ind"] or "0") if cp else "0")
+
+
 def simulator_data(f):
     """Policy vs System tab (read only). The bonus system's settings next to the REV04 policy, the paid bonus of
     the selected, fully paid months, and data checks where the system's rules differ from the document.
     Nothing is recalculated: every rand comes from PAYROLL or from the calculation records."""
     periods_ = [p for p in f.periods if not period_facts(p)["partial"]]
     params = system_parameters(periods_[-1]) if periods_ else None
+    sim_sets, sim_set_of, sim_gangs, sim_gang_ix, sim_cols, sim_people = _sim_model(f, periods_)
     by_section = defaultdict(lambda: {"production": 0.0, "safety": 0.0, "m2": 0.0})
     by_type = defaultdict(lambda: {"production": 0.0, "safety": 0.0, "people": 0})
     disc = {"sweep_crews": 0, "sweep_rand": 0.0, "breaking_crews": 0, "topup_awop1_people": 0, "topup_awop1_rand": 0.0,
             "topup_lost_dressing": 0, "fl_gap_crews": 0, "both_factor_crews": 0, "lol_sections": [],
             "calc_without_paid": 0.0, "paid_without_calc": 0.0}
-    for p in periods_:
+    for pi, p in enumerate(periods_):
         facts = period_facts(p)
         for w in facts["workplaces"]:
             if f.sec_ok(w["section"]):
                 by_section[w["section"]]["m2"] += w["m2"] or 0
+        # One calculation record per person + gang (a person can have several rows in the calc table: sum the parts).
+        calc = {}
+        for person in facts["people"]:
+            ckey = f"{person['emp']}|{person['gang']}"
+            c = calc.get(ckey)
+            if c is None:
+                calc[ckey] = dict(person)
+                continue
+            for k in ("breaking", "sweepings", "face_advance", "topup", "penalty", "safety_base", "safety_rep"):
+                c[k] += person[k]
         for key, paid in facts["emp_paid"].items():
             emp, gang = key.split("|", 1)
             gt = facts["gang_types"].get(gang, UNMAPPED)
             if not (f.sec_ok(paid["section"]) and f.type_ok(gt)):
                 continue
+            _sim_row(sim_people, pi, sim_gang_ix.get((p, gang)), paid["section"], gt, paid["production"], paid["safety"], calc.get(key))
             s = by_section[paid["section"]]
             s["production"] += paid["production"]
             s["safety"] += paid["safety"]
@@ -1593,6 +1722,15 @@ def simulator_data(f):
                 disc["fl_gap_crews"] += 1
             if (g["wp_adj_rate"] or 1) > 1.0001 and max(g["channel_rate"] or 1, g["steep_rate"] or 1, g["ledge_rate"] or 1) > 1.0001:
                 disc["both_factor_crews"] += 1
+        # Payroll books a person's whole bonus under one gang while the calculation can split it over several gangs:
+        # the calculation rows without a payroll row of the same gang still change when the settings change, so they
+        # join the model with nothing paid (the totals stay equal to payroll, the change is counted).
+        for ckey, cp in calc.items():
+            if ckey in facts["emp_paid"]:
+                continue
+            gt = facts["gang_types"].get(cp["gang"], UNMAPPED)
+            if f.sec_ok(cp["section"]) and f.type_ok(gt):
+                _sim_row(sim_people, pi, sim_gang_ix.get((p, cp["gang"])), cp["section"], gt, 0.0, 0.0, cp)
         # Calc vs payroll per employee (payroll books a person's whole bonus under one gang, while the calculation
         # splits it over the person's gangs, so the comparison is per employee, not per employee and gang).
         calc_emp, paid_emp = defaultdict(float), defaultdict(float)
@@ -1622,6 +1760,9 @@ def simulator_data(f):
         "policy": {k: v for k, v in POLICY_REV04.items() if k in ("sweep_middle_m", "sweep_top_m", "sweep_moving_m",
                                                                     "indirect", "indirect_services")},
         "discrepancies": disc,
+        "model": {"periods": periods_, "rate_sets": sim_sets, "set_of": [sim_set_of[p] for p in periods_],
+                  "gangs": sim_gangs, "columns": sim_cols, "data": sim_people, "policy": POLICY_REV04,
+                  "m2": [{"section": s, "m2": v["m2"]} for s, v in sorted(by_section.items())]},
     }
 
 

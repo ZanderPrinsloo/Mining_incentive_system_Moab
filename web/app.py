@@ -5,9 +5,13 @@ import traceback
 from datetime import datetime
 
 from flask import Flask, jsonify, render_template, request, send_file
+from werkzeug.exceptions import HTTPException
 
 from config import settings
+from config.logger import get_logger
 from web import audit, queries
+
+log = get_logger("moab.web")
 
 
 def _warm_cache():
@@ -17,18 +21,28 @@ def _warm_cache():
             queries.period_facts(p)
         queries.warm_shifts()
     except Exception:
-        traceback.print_exc()
+        log.error("Cache warm-up failed:\n%s", traceback.format_exc())
 
 
 def create_app():
     app = Flask(__name__)
+
+    @app.errorhandler(Exception)
+    def handle_exception(e):
+        if isinstance(e, HTTPException):
+            # 404 / 405 etc. are normal: let Flask return the real status instead of a 500.
+            if e.code == 404:
+                log.warning("404 %s %s", request.method, request.path)
+            return e
+        log.error("Unhandled error on %s %s:\n%s", request.method, request.path, traceback.format_exc())
+        return jsonify({"error": str(e)}), 500
 
     def api(fn):
         def wrapper():
             try:
                 return jsonify(fn())
             except Exception as exc:
-                traceback.print_exc()
+                log.error("API error on %s:\n%s", request.path, traceback.format_exc())
                 return jsonify({"error": str(exc)}), 500
         wrapper.__name__ = fn.__name__
         return wrapper
@@ -77,7 +91,7 @@ def create_app():
             f = filters()
             data = audit.build_audit_pack(f)
         except Exception as exc:
-            traceback.print_exc()
+            log.error("Audit pack failed:\n%s", traceback.format_exc())
             return jsonify({"error": str(exc)}), 500
         name = f"Moab_Audit_Pack_{f.start}_{f.end}_{datetime.now():%Y%m%d_%H%M}.xlsx"
         return send_file(io.BytesIO(data), as_attachment=True, download_name=name,
@@ -89,7 +103,8 @@ def create_app():
         threading.Thread(target=_warm_cache, daemon=True).start()
         return jsonify({"ok": True})
 
-    # Under the debug reloader only the child process (WERKZEUG_RUN_MAIN) serves requests.
+    # Waitress (run_server.py, the Windows service) serves from this process: start loading the months now.
+    # Only the parent of Flask's debug reloader skips it (its child, WERKZEUG_RUN_MAIN, serves the requests).
     if os.environ.get("WERKZEUG_RUN_MAIN") == "true" or not settings.WEB_DEBUG:
         threading.Thread(target=_warm_cache, daemon=True).start()
 

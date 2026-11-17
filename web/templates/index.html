@@ -131,6 +131,22 @@
     .disc-flag { color: #fd7e14; font-weight: 700; font-size: .72rem; }
     .brs-delta-good { color: #198754; font-weight: 700; }
     .brs-delta-warn { color: #dc3545; font-weight: 700; }
+    .sim-row { padding: .25rem 0; border-bottom: 1px dotted #eceff4; }
+    .sim-row .sim-lbl { font-size: .76rem; font-weight: 600; color: var(--hg-dark); }
+    .sim-row .sim-meta { font-size: .68rem; color: #6c757d; text-align: right; }
+    .sim-row .form-range { height: 1.1rem; flex: 1 1 auto; margin: 0; }
+    .sim-row .form-range::-webkit-slider-thumb { background: var(--hg-gold); }
+    .sim-row .form-range::-moz-range-thumb { background: var(--hg-gold); }
+    .sim-row .sim-num { width: 6.2rem; flex: 0 0 6.2rem; text-align: right; }
+    .sim-row .sim-pct { min-width: 2.6rem; text-align: right; font-size: .75rem; font-weight: 700; color: var(--hg-dark); }
+    .sim-row.changed .sim-num, .sim-row.changed .sim-pct { border-color: #D4A017; color: #b8860b; font-weight: 700; }
+    details.sim-tbl { border-bottom: 1px dashed #e3e6ec; padding: .35rem 0; }
+    details.sim-tbl > summary { cursor: pointer; font-size: .8rem; font-weight: 600; color: var(--hg-dark); }
+    details.sim-tbl table { font-size: .75rem; margin-top: .35rem; }
+    details.sim-tbl table th { font-size: .68rem; color: #6c757d; font-weight: 600; }
+    .sim-in { max-width: 7.5rem; margin-left: auto; font-variant-numeric: tabular-nums; }
+    .sim-in.changed { border-color: #D4A017; background: #fff8e1; font-weight: 700; }
+    .sim-badge { background: #D4A017; color: #fff; border-radius: 8px; padding: 0 .4rem; font-size: .65rem; margin-left: .4rem; }
     .sim-kpi { border-left: 4px solid var(--hg-gold); border-radius: 8px; }
     .disc-item { border-left: 4px solid #fd7e14; background: #fff8f0; border-radius: 6px; padding: .55rem .75rem; margin-bottom: .5rem; }
     .disc-item.disc-ok { border-left-color: #198754; background: #f3faf5; }
@@ -285,7 +301,7 @@
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-forecast">
       <i class="bi bi-graph-up-arrow me-1"></i>Forecast</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-bonus-rule">
-      <i class="bi bi-gear-wide-connected me-1"></i>Bonus Policy vs System</a></li>
+      <i class="bi bi-gear-wide-connected me-1"></i>Bonus Policy Simulator</a></li>
   </ul>
 </div>
 </div><!-- /#sticky-top -->
@@ -913,23 +929,25 @@
         <div class="card-body">
           <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
             <div>
-              <div class="section-header mb-2">Bonus Policy Settings — REV04</div>
-              <p class="mb-1 small">The bonus system's own settings (the RATES table iCalc calculates with) next to what the
-                MA_202507_STPTEAM_REV 04 policy says, and what payroll paid. <b>Nothing is recalculated here</b>: iCalc calculates,
-                this page only shows the values it used.</p>
-              <p class="mb-0 small" id="sim-scope-note"></p>
+              <div class="section-header mb-2">Bonus Policy Simulator — REV04</div>
+              <p class="mb-1 small">The tables below are the bonus system's own settings (the RATES table iCalc calculates with), with what the
+                MA_202507_STPTEAM_REV 04 policy says next to each value. <b>Type a new value in any table</b> to see what the stope team bonus
+                would have been. <b>Current</b> is what payroll actually paid: leaving everything unchanged gives exactly the payroll total.
+                This is an estimate for planning; iCalc still does the official calculation.</p>
+<p class="mb-0 small" id="sim-scope-note"></p>
             </div>
+            <button class="btn btn-sm btn-warning fw-semibold" id="btn-sim-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset to current</button>
           </div>
         </div>
       </div>
 
-      <div id="sim-loading" class="empty-state">Open this tab to load the settings.</div>
+      <div id="sim-loading" class="empty-state">Open this tab to load the simulator.</div>
       <div id="sim-body" class="d-none">
-        <!-- Paid totals -->
+        <!-- Results -->
         <div class="row g-3 mb-3" id="sim-kpis"></div>
 
         <div class="row g-3">
-          <!-- Settings (read only) -->
+          <!-- Editable settings -->
           <div class="col-xl-6">
             <div class="card shadow-sm mb-3 brs-param-card"><div class="card-body">
               <div class="card-title mb-1">Rate Tables (Annexure 1, Face Advance, Top-up, Area Mined Factor)</div>
@@ -940,11 +958,9 @@
               <div id="lev-group-safety"></div>
             </div></div>
             <div class="card shadow-sm mb-3 brs-param-card"><div class="card-body">
-              <div class="card-title mb-1">Sweepings &amp; Penalties</div>
+              <div class="card-title mb-1">Sweepings &amp; AWOP Penalties</div>
               <div id="lev-group-penalties"></div>
             </div></div>
-          </div>
-          <div class="col-xl-6">
             <div class="card shadow-sm mb-3 brs-param-card"><div class="card-body">
               <div class="card-title mb-1">Designation Factors &amp; In-direct Shares</div>
               <div id="lev-group-factors"></div>
@@ -953,16 +969,35 @@
               <div class="card-title mb-1">Difficult Mining Conditions</div>
               <div id="lev-group-mining"></div>
             </div></div>
+          </div>
+
+          <!-- Results detail -->
+          <div class="col-xl-6">
+            <div class="card shadow-sm mb-3"><div class="card-body">
+              <div class="section-header mb-3">What Each Change Costs</div>
+              <div class="table-wrap">
+                <table class="table table-sm table-bordered mb-0">
+                  <thead><tr><th>Change<span class="ib" data-k="sim-ch-change"></span></th><th class="text-end">What you changed</th>
+                    <th class="text-end">Impact (selected months)<span class="ib" data-k="sim-ch-impact"></span></th>
+                    <th class="text-end">Per Year<span class="ib" data-k="sim-ch-year"></span></th>
+                    <th class="text-end">People Affected<span class="ib" data-k="sim-ch-people"></span></th></tr></thead>
+                  <tbody id="tbl-sim-changes"><tr><td colspan="5" class="empty-state">No changes yet — type a new value in any table.</td></tr></tbody>
+                  <tfoot id="tbl-sim-changes-foot"></tfoot>
+                </table>
+              </div>
+            </div></div>
 
             <div class="card shadow-sm mb-3"><div class="card-body">
-              <div class="section-header mb-3">Paid by Section</div>
+              <div class="section-header mb-3">Current vs Proposed by Section</div>
               <div class="chart-wrap" style="height:260px"><canvas id="chart-sim-section"></canvas></div>
               <div class="table-wrap mt-3">
                 <table class="table table-sm table-bordered table-hover mb-0">
                   <thead><tr><th>Section<span class="ib" data-k="sim-sec"></span></th><th class="text-end">m²<span class="ib" data-k="sim-m2"></span></th>
-                    <th class="text-end">Production<span class="ib" data-k="sim-prod"></span></th>
-                    <th class="text-end">Safety<span class="ib" data-k="sim-safety"></span></th>
-                    <th class="text-end">Total Paid<span class="ib" data-k="sim-current"></span></th><th class="text-end">R/m²<span class="ib" data-k="sim-cur-rsqm"></span></th></tr></thead>
+                    <th class="text-end">Current<span class="ib" data-k="sim-current"></span></th>
+                    <th class="text-end">Proposed<span class="ib" data-k="sim-proposed"></span></th>
+                    <th class="text-end">Change<span class="ib" data-k="sim-change"></span></th>
+                    <th class="text-end">Current R/m²<span class="ib" data-k="sim-cur-rsqm"></span></th>
+                    <th class="text-end">Proposed R/m²<span class="ib" data-k="sim-cur-rsqm"></span></th></tr></thead>
                   <tbody id="tbl-sim-section"></tbody>
                   <tfoot id="tbl-sim-section-foot"></tfoot>
                 </table>
@@ -970,12 +1005,12 @@
             </div></div>
 
             <div class="card shadow-sm mb-3"><div class="card-body">
-              <div class="section-header mb-3">Paid by Gang Type</div>
+              <div class="section-header mb-3">Current vs Proposed by Gang Type</div>
               <div class="table-wrap">
                 <table class="table table-sm table-bordered table-hover mb-0">
                   <thead><tr><th>Gang Type<span class="ib" data-k="sim-gt"></span></th><th class="text-end">People<span class="ib" data-k="sim-people"></span></th>
-                    <th class="text-end">Production<span class="ib" data-k="sim-prod"></span></th><th class="text-end">Safety<span class="ib" data-k="sim-safety"></span></th>
-                    <th class="text-end">Total Paid<span class="ib" data-k="sim-current"></span></th><th class="text-end">Share<span class="ib" data-k="sim-change-pct"></span></th></tr></thead>
+                    <th class="text-end">Current<span class="ib" data-k="sim-current"></span></th><th class="text-end">Proposed<span class="ib" data-k="sim-proposed"></span></th>
+                    <th class="text-end">Change<span class="ib" data-k="sim-change"></span></th><th class="text-end">Change %<span class="ib" data-k="sim-change-pct"></span></th></tr></thead>
                   <tbody id="tbl-sim-type"></tbody>
                 </table>
               </div>
@@ -1051,7 +1086,6 @@ const INFO = {
     measurement per workplace and can't be split by gang type, so Total m² and the m² charts always show the section's full m². R/m² with only some types
     ticked = those types' bonus ÷ all m² — useful for comparing types, not as a full-crew R/m².`],
   // Policy tab
-  'sim-current': ['Total Paid', 'What payroll actually paid the stope team (production KA + 52 + HM, safety 71) in the selected, fully paid months.'],
   'sim-prod': ['Production', 'Codes KA + 52 + HM paid by payroll.'],
   'sim-safety': ['Safety', 'Code 71 paid by payroll (includes the safety representative bonus).'],
   'sim-sec': ['Section', 'The mining section.'],
@@ -1059,7 +1093,30 @@ const INFO = {
   'sim-cur-rsqm': ['R/m²', 'Total paid ÷ m².'],
   'sim-gt': ['Gang Type', 'BREAKNET = breaking, CLEANNET = cleaning, BACKFILL = backfill, EQUIPPING = in-direct participants.'],
   'sim-people': ['People', 'Person-months paid in this gang type over the selected months (one person paid in 12 months counts 12).'],
-  'sim-change-pct': ['Share', 'This gang type\'s share of the total paid.'],
+  'sim-change-pct': ['Change %', 'Change ÷ Current.'],
+  'sim-current': ['Current', 'What payroll actually paid the stope team (production KA + 52 + HM, safety 71) in the selected, fully paid months.'],
+  'sim-proposed': ['Proposed', 'Current + the change your settings would make. Each person\'s real calculation parts (breaking, sweepings, face advance, top-up, safety) are scaled by how the edited rates change the rate they were paid at, and only the difference is added to what they were really paid.'],
+  'sim-change': ['Change', 'Proposed − Current. Positive = the change would cost more; negative = it would save.'],
+  'sim-ch-change': ['Change', 'Each table you edited, worked out on its own (as if it were the only change). Changes can interact, so the rows may not add up exactly to the total; the total row is the combined effect.'],
+  'sim-ch-impact': ['Impact', 'Extra (or less) bonus over the selected months if the change had been in place.'],
+  'sim-ch-year': ['Per Year', 'Impact ÷ number of months × 12.'],
+  'sim-ch-people': ['People Affected', 'Person-months whose bonus changes by more than R1.'],
+  'sim-t-break': ['Breaking bonus table', 'STOPE TEAM BREAKING BONUS: the rand amount per workplace by its m² per man (the m² ÷ efficiency shifts × measuring shifts). Change a rand value to see what the crews would have earned. Each workplace is looked up in the band it falls in, in the month it was mined, so only the bands you change move.'],
+  'sim-t-fa': ['Face advance bonus', 'The rand amount by the gang\'s face advance in metres, for each workplace type (stoping, ledging, wide raise …). The workplace\'s m² weights it, as in the calculation.'],
+  'sim-t-topup': ['Top-up', 'The top-up rand amount by the crew\'s m². It is only paid when the system pays it today (sweepings to standard, no safety indicator); the table you edit changes the amount, not who qualifies.'],
+  'sim-t-area': ['Area mined factor', 'A factor on the breaking, sweepings and safety bonus by the crew\'s m² (e.g. ×1.025 from 240 m²).'],
+  'sim-t-safety': ['Safety penalty by indicator', 'SAFETY PENALTY PRINT: the % taken off the safety bonus (safety = 100% of the breaking bonus) for each safety indicator, e.g. D1 = one dressing −25%, L1 = LTI −50%, LOL = loss of life −100%. The bonus is never below 0.'],
+  'sim-t-gc': ['Golden Control penalty', 'GCONTROL PENALTY PRINT: the % taken off the safety bonus for a Golden Control failure (G −50%, GG −100%). Added to the safety indicator penalty.'],
+  'sim-t-rep': ['Safety representative bonus', 'SAFETYREP RATE: the safety representative gets this share of their own safety bonus on top (REV04: 50%).'],
+  'sim-t-sweep': ['Sweepings bonus', 'SWEEPINGS RATE: the sweepings bonus as a share of the breaking bonus, by the distance of the sweepings from the face. Moving the 4.6 m / 5.0 m limit is done by changing the band that pays.'],
+  'sim-t-awop': ['AWOP penalty', 'AWOP PENALTY PERCENTAGE: the % taken off a person\'s bonus by the number of AWOP shifts (REV04: 50% per shift). Applied to production, face advance, top-up and safety, as the system does.'],
+  'sim-t-gtype': ['Gang type shares', 'GANGTYPE PERC: the share of the section average each in-direct gang type is paid (REV04: 60%, and 70% for in-direct services). In-direct and backfill participants follow the section average of the breaking crews, so their change is estimated from the crews\' change.'],
+  'sim-t-channel': ['Channel width factor', 'CHANNELWIDTH RATE: a factor on the breaking, sweepings and safety bonus of a workplace by its channel width (REV04: ×1.25 for 110–169 cm, ×2 from 170 cm). Only applies to workplaces without an "on m²" factor, as the system does. Each workplace is looked up with its own surveyed channel width.'],
+  'sim-t-steep': ['Steep stope factor', 'STEEP STOPE RATE: a factor on the bonus by the workplace\'s dip (REV04 table: ×1.25 from 35°, ×1.35 from 60°).'],
+  'sim-t-ledge': ['Ledging factor', 'LEDGE RATE: a factor on the bonus when the workplace has ledge m² (REV04: ×1.25).'],
+  'sim-t-diff': ['Difficulty factor on m²', 'DIFFICULTY TYPE RATE: multiplies the workplace\'s m² (pillar ×1.5, winze ×1.3 / ×1.5, shaft pillar ×1.3 / ×2, re-establishment ×3). A bigger m² means more m² per man, so the breaking bonus is looked up in a higher band: the estimate moves the m² per man of the crew\'s workplaces in proportion.'],
+  'sim-t-wr': ['Wide raise factor', 'WIDE RAISE RATE: multiplies the m² of wide raise workplaces (the system uses ×3). Works like the difficulty factors on m².'],
+  'sim-t-design': ['Designation factors', 'TEAMLEADER FACTOR by wage code: team leader ×1.6, crew supervisor ×1.4, rock drill / winch operator ×1.2, blasting assistant ×1.1. Changing a factor changes every wage code that has it. Top-up of rock drill / winch / 004 wage codes is paid without the factor, as the system does.'],
   'set-system': ['System', 'The value in the bonus system\'s RATES table for the latest fully paid month in the selection — what iCalc calculated with.'],
   'set-policy': ['REV04', 'What the policy document MA_202507_STPTEAM_REV 04 says.'],
   // Crew labour
@@ -1580,7 +1637,7 @@ const SUB_TABS = {
   'tab-forecast': [['1. Production vs Target', ['#card-fct-prod']], ['2. Cost Efficiency', ['#card-fct-cost']],
                    ['3. Required to Hit Target', ['#card-fct-req']], ['4. Mid-Month Tracker', ['#card-fct-mmt']],
                    ['5. Trend Forecast', ['Bonus Forecast', 'm² Forecast', 'Forecast Table']]],
-  'tab-bonus-rule': [['1. Policy Settings', ['Bonus Policy Settings', '#sim-loading', '#sim-body']],
+  'tab-bonus-rule': [['1. Simulator', ['Bonus Policy Simulator', '#sim-loading', '#sim-body']],
                      ['2. Where the System Differs from the Policy', ['Where the Bonus System Differs']]],
 };
 const SUB_TAB_TOOLS = { 'tab-bonus': [0, 1] };   // sub-tabs where the "Include in totals" options apply
@@ -2618,72 +2675,421 @@ function mmtFill(i) {
   set('ca', fmtR(c.ca)); set('ct', fmtR(c.ct));
 }
 
+// ── Recalculation model (pure functions: no DOM) ─────────────────────────────────────────────
+// M = { n, d: person columns, G: gangs, sets: rate sets, setOf: period index -> rate set }
+// E = edits: { 'T|<rate type>|<low>|<high>': new rate, 'D|<factor, 2 dp>': new designation factor }
+const SIM_EMPTY = Object.freeze({});
+const SIM_DIRECT = new Set(['BREAKNET', 'CLEANNET']);
+const BRK_T = 'STOPE TEAM BREAKING BONUS', SW_T = 'SWEEPINGS RATE', AWOP_T = 'AWOP PENALTY PERCENTAGE';
+const SP_T = 'SAFETY PENALTY PRINT', GC_T = 'GCONTROL PENALTY PRINT', REP_T = 'SAFETYREP RATE', GT_T = 'GANGTYPE PERC';
+const CW_T = 'CHANNELWIDTH RATE', ST_T = 'STEEP STOPE RATE', LG_T = 'LEDGE RATE', DF_T = 'DIFFICULTY TYPE RATE', WR_T = 'WIDE RAISE RATE';
+const NO_TL_TOPUP = ['05U', '04U', '004'];   // top-up of these wage codes is paid without the designation factor
+let _rtCache = new Map();
+
+function simRows(M, si, type) {
+  let a = _rtCache.get(M);
+  if (!a) _rtCache.set(M, a = []);
+  const s = a[si] || (a[si] = {});
+  let r = s[type];
+  if (!r) {
+    r = (M.sets[si][type] || []).map(([lo, hi, rate]) =>
+      ({ lo, hi, nlo: parseFloat(lo), nhi: parseFloat(hi), rate: parseFloat(rate), type, key: 'T|' + type + '|' + lo + '|' + hi }));
+    s[type] = r;
+  }
+  return r;
+}
+// a row's value: the edited value if any, times the table's 'change all' slider (percent)
+const _val = (r, E) => { const v = E[r.key], sc = E['S|' + r.type]; return (v === undefined ? r.rate : v) * (sc ? 1 + sc / 100 : 1); };
+// iCalc looks a number up in the first band with LOW_VALUE <= x <= HIGH_VALUE; no band = 0
+function lkNum(M, si, type, x, E) {
+  for (const r of simRows(M, si, type)) if (r.nlo <= x && x <= r.nhi) { const v = _val(r, E); return isFinite(v) ? v : 0; }
+  return 0;
+}
+// text keys (safety indicator, gang type, representative code): LOW_VALUE equals the key
+function lkKey(M, si, type, k, E) {
+  for (const r of simRows(M, si, type)) if (r.lo === k) { const v = _val(r, E); return isFinite(v) ? v : 0; }
+  return 0;
+}
+const safetyPerc = (M, si, g, E) => Math.max(0, (100 + lkKey(M, si, GC_T, g.gc, E) + lkKey(M, si, SP_T, g.si, E)) / 100);
+
+// A workplace under edited difficult-mining factors: adjusted m², mining-condition factor and m² per man.
+// Each factor starts from the value iCalc stored and moves only by what the edit changes in its table lookup.
+function wpUnder(M, si, w, E) {
+  const [eff, a, cond, adjr, cw, dip, led, chS, stS, leS, dt, dfS, wf, wrS] = w;
+  const mv = (t, x, key) => key ? lkKey(M, si, t, x, E) - lkKey(M, si, t, x, SIM_EMPTY) : lkNum(M, si, t, x, E) - lkNum(M, si, t, x, SIM_EMPTY);
+  const ch = chS + mv(CW_T, cw), st = stS + mv(ST_T, dip), le = leS + mv(LG_T, led);
+  const df = dt === 'BELOW_LEVEL' ? dfS : Math.max(1, dfS + mv(DF_T, dt, true)), wr = wrS + mv(WR_T, wf, true);
+  const adjE = Math.max(df, wr), adj0 = Math.max(dfS, wrS);
+  const adjN = adj0 > 0 ? adjr * adjE / adj0 : adjr;
+  const cf = (ad, c1, s1, l1) => Math.abs(ad - 1) < 1e-9 ? Math.max(l1, Math.max(c1, s1)) : 1;
+  const cf0 = cf(adj0, chS, stS, leS), cf1 = cf(adjE, ch, st, le);
+  return { a: adjr > 0 ? a * adjN / adjr : a, cond: cf0 > 0 ? cond * cf1 / cf0 : cond, eff };
+}
+
+// How the edits change one gang's rates (1 = no change). Each rate starts from the value iCalc stored on the gang and
+// moves only by what the edit changes in the table lookup, so an unedited lookup that differs from iCalc cannot distort it.
+// null = the system pays nothing there now, so the new factor is used.
+function gangRatio(M, g, E) {
+  const si = g.rs;
+  // breaking: the crew's weighted average of the rate at each workplace's m² per man. Changing the difficult-mining factors
+  // changes the workplaces' adjusted m², which moves their m² per man in proportion (the gang's shifts are spread over it).
+  const wp0 = g.bw, wp1 = g.bw.map(w => wpUnder(M, si, w, E));
+  let G0 = 0, G1 = 0; wp0.forEach((w, k) => { G0 += w[1]; G1 += wp1[k].a; });
+  let n1 = 0, d0 = 0;
+  wp0.forEach((w, k) => {
+    n1 += lkNum(M, si, BRK_T, w[0] * (G0 > 0 ? G1 / G0 : 1), E) * wp1[k].cond * wp1[k].a;
+    d0 += lkNum(M, si, BRK_T, w[0], SIM_EMPTY) * w[2] * w[1];
+  });
+  let b = d0 > 0 && G1 > 0 && G0 > 0 ? (n1 / G1) / (d0 / G0) : 1;
+  const afT = g.rt + ' ADJUSTMENT RATE', af0 = lkNum(M, si, afT, g.m2c, SIM_EMPTY);
+  if (g.af > 0) { const af1 = g.af + (lkNum(M, si, afT, g.m2c, E) - af0); b *= af1 / g.af; }
+  const sfc0 = lkNum(M, si, SW_T, g.sd, SIM_EMPTY), sf0 = g.sf, sf1 = Math.max(0, sf0 + (lkNum(M, si, SW_T, g.sd, E) - sfc0));
+  const spc0 = safetyPerc(M, si, g, SIM_EMPTY), sp0 = g.sp != null ? g.sp : spc0, sp1 = Math.max(0, sp0 + (safetyPerc(M, si, g, E) - spc0));
+  let nfa = 0, dfa = 0;
+  for (const [rt, m2] of g.fw) {
+    nfa += lkNum(M, si, rt + ' FACE ADVANCE BONUS', g.fa, E) * m2;
+    dfa += lkNum(M, si, rt + ' FACE ADVANCE BONUS', g.fa, SIM_EMPTY) * m2;
+  }
+  let tu = 1;
+  if (g.tr > 0 && g.tt) { const t0 = lkNum(M, si, g.tt, g.m2c, SIM_EMPTY); if (t0 > 0) tu = lkNum(M, si, g.tt, g.m2c, E) / t0; }
+  return { b, sw: sf0 > 0 ? b * sf1 / sf0 : null, swNew: sf1, sf: sp0 > 0 ? b * sp1 / sp0 : null, spNew: sp1,
+           fa: dfa > 0 ? nfa / dfa : 1, tu };
+}
+const ONE = Object.freeze({ b: 1, sw: 1, swNew: 1, sf: 1, spNew: 1, fa: 1, tu: 1 });
+
+// Gang ratios for every gang, and the section averages (in-direct, backfill and other non-crew gangs are paid on them).
+function simRatios(M, E) {
+  const gr = M.G.map(g => gangRatio(M, g, E)), sec = new Map();
+  M.G.forEach((g, k) => {
+    if (g.t !== 'BREAKNET') return;
+    const r = gr[k], key = g.pi + '|' + g.s;
+    const a = sec.get(key) || (sec.set(key, { cb: 0, nb: 0, cs: 0, ns: 0, cf: 0, nf: 0, ca: 0, na: 0, cu: 0, nu: 0 }), sec.get(key));
+    a.cb += g.cb; a.nb += g.cb * r.b;
+    a.cs += g.cs; a.ns += r.sw !== null ? g.cs * r.sw : g.cb * r.b * r.swNew;
+    a.cf += g.cf; a.nf += r.sf !== null ? g.cf * r.sf : g.cb * r.b * r.spNew;
+    a.ca += g.ca; a.na += g.ca * r.fa;
+    a.cu += g.cu; a.nu += g.cu * r.tu;
+  });
+  const secR = new Map();
+  sec.forEach((a, k) => {
+    const q = (n, c) => c > 0 ? n / c : 1;
+    secR.set(k, { b: q(a.nb, a.cb), sw: q(a.ns, a.cs), swNew: 1, sf: q(a.nf, a.cf), spNew: 1, fa: q(a.na, a.ca), tu: q(a.nu, a.cu) });
+  });
+  return { gr, secR };
+}
+
+// One person's production (KA + 52 + HM) and safety (71) under edits E.
+function simPerson(M, i, E, rat) {
+  const d = M.d;
+  if (!d.has_calc[i]) return [0, 0];
+  const pi = d.pi[i], si = M.setOf[pi], gi = d.gi[i];
+  const R = gi >= 0 && SIM_DIRECT.has(M.G[gi].t) ? rat.gr[gi] : (rat.secR.get(pi + '|' + d.section[i]) || ONE);
+  const tl = d.tl[i], tlN = Math.abs(tl - 1) < 1e-9 ? 1 : (E['D|' + tl.toFixed(2)] ?? tl);
+  const ftl = tl > 0 ? tlN / tl : 1;
+  const des0 = lkKey(M, si, GT_T, d.gtr[i], SIM_EMPTY);
+  const fdes = des0 > 0 ? lkKey(M, si, GT_T, d.gtr[i], E) / des0 : 1;
+  const ftlTu = NO_TL_TOPUP.includes((d.wc[i] || '').slice(0, 3)) ? 1 : ftl;
+  const brk = d.brk[i], sw = d.sw[i], sb = d.sb[i];
+
+  const brkN = brk * R.b * ftl * fdes;
+  const swN = R.sw !== null ? sw * R.sw * ftl * fdes : brk * R.b * R.swNew * ftl * fdes;
+  const faN = d.fa[i] * R.fa * fdes;
+  const tuN = d.tu[i] * R.tu * fdes * ftlTu;
+  const sbN = R.sf !== null ? sb * R.sf * ftl * fdes : brk * R.b * R.spNew * ftl * fdes;
+  let repN = 0;
+  if (d.srep[i] && sb) {
+    const rs0 = lkKey(M, si, REP_T, d.rep[i], SIM_EMPTY);
+    repN = d.srep[i] * (sbN / sb) * (rs0 > 0 ? lkKey(M, si, REP_T, d.rep[i], E) / rs0 : 1);
+  } else if (d.srep[i]) repN = d.srep[i];
+  const A0 = 1 + lkNum(M, si, AWOP_T, d.awsh[i], SIM_EMPTY) / 100, A1 = 1 + lkNum(M, si, AWOP_T, d.awsh[i], E) / 100;
+  // the penalty form (a % of the bonus available) follows the breaking + sweepings it is taken from
+  const av0 = (brk + sw) * A0, av1 = (brkN + swN) * A1;
+  const penN = av0 > 0 ? d.pen[i] * av1 / av0 : d.pen[i];
+  return [(brkN + swN + faN + tuN) * A1 + penN, (sbN + repN) * A1];
+}
+
+// Current (payroll) and proposed per person: proposed = paid + (model under edits − model with nothing edited).
+function simRun(M, E, base) {
+  const n = M.n, rat = simRatios(M, E), out = new Float64Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const a = simPerson(M, i, E, rat);
+    out[2 * i] = a[0] - base[2 * i];
+    out[2 * i + 1] = a[1] - base[2 * i + 1];
+  }
+  return out;   // deltas
+}
+function simBase(M) {
+  const rat = simRatios(M, SIM_EMPTY), base = new Float64Array(M.n * 2);
+  for (let i = 0; i < M.n; i++) { const a = simPerson(M, i, SIM_EMPTY, rat); base[2 * i] = a[0]; base[2 * i + 1] = a[1]; }
+  return base;
+}
+
 // ════════════════════════════════════════════════════════════════════════════
-//  Bonus Policy vs System (read only: the system's settings next to REV04, what was paid,
-//  and data checks where the system's rules differ from the document). Nothing is recalculated.
+//  Bonus Policy Simulator: move the policy settings, see what the stope team bonus would have been.
+//  The system's settings (RATES table) are the starting point. Each person's real calculation parts are scaled by
+//  how the changed settings change the rate they were paid at (looked up band by band in the system's own RATES
+//  table of that month, workplace by workplace), and only the difference is added to what payroll paid.
 // ════════════════════════════════════════════════════════════════════════════
-let SIM = null;
-const SET_GROUPS = { rates: 'lev-group-rates', safety: 'lev-group-safety', sweepings: 'lev-group-penalties',
-                     penalties: 'lev-group-penalties', factors: 'lev-group-factors', mining: 'lev-group-mining' };
+let SIM = null;          // server response
+let M = null;            // model data (person columns, gangs, rate sets)
+let ED = {};             // changes: { 'T|type|low|high': value, 'S|type': % for the whole table, 'D|factor': value }
+let SIM_BASE = null;     // model with nothing changed
+let SIM_DEFS = [];       // rate tables shown on the page
+const SIM_GROUPS = { rates: 'lev-group-rates', safety: 'lev-group-safety', penalties: 'lev-group-penalties',
+                     factors: 'lev-group-factors', mining: 'lev-group-mining' };
+const DESIGNATION_NAMES = { '1.60': 'Team leader', '1.40': 'Crew supervisor', '1.20': 'Rock drill / winch operator', '1.10': 'Blasting assistant' };
+const SLIDER_ROWS_MAX = 14;   // tables with more bands than this get one "change all" slider and a table of values
+
+function simTableDefs(rs) {
+  const defs = [], cap = t => t.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+  const add = (group, title, type, unit, kind, fmt, info) => { if (rs[type]) defs.push({ group, title, type, unit, kind, fmt, info }); };
+  const R = v => 'R ' + (+v).toLocaleString('en-ZA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const F = v => '×' + (+v);
+  const P = v => (+v) + '%';
+  add('rates', 'Breaking bonus (Annexure 1): R by m² per man', BRK_T, 'm²/man', 'rand', R, 'sim-t-break');
+  Object.keys(rs).filter(t => t.endsWith(' FACE ADVANCE BONUS')).sort()
+    .forEach(t => add('rates', 'Face advance bonus: ' + cap(t.replace(' FACE ADVANCE BONUS', '')), t, 'm advance', 'rand', R, 'sim-t-fa'));
+  (rs['PERFORMANCE RATETYPE'] || []).forEach(([lo, hi, rate]) =>
+    add('rates', `Top-up: face length ${lo}–${hi} m`, rate, 'm² (crew)', 'rand', R, 'sim-t-topup'));
+  Object.keys(rs).filter(t => t.endsWith(' ADJUSTMENT RATE')).sort()
+    .forEach(t => add('rates', 'Area mined factor: ' + cap(t.replace(' ADJUSTMENT RATE', '')), t, 'm² (crew)', 'factor', F, 'sim-t-area'));
+  add('safety', 'Safety penalty by safety indicator (% of the safety bonus)', SP_T, 'indicator', 'pct', P, 'sim-t-safety');
+  add('safety', 'Golden Control penalty (% of the safety bonus)', GC_T, 'indicator', 'pct', P, 'sim-t-gc');
+  add('safety', 'Safety representative bonus (× own safety bonus)', REP_T, 'rep code', 'factor', F, 'sim-t-rep');
+  add('penalties', 'Sweepings bonus by distance from the face (× breaking bonus)', SW_T, 'm', 'factor', F, 'sim-t-sweep');
+  add('penalties', 'AWOP penalty (% of the bonus)', AWOP_T, 'AWOP shifts', 'pct', P, 'sim-t-awop');
+  add('factors', 'Share of the section average paid to each gang type', GT_T, 'gang type', 'factor', F, 'sim-t-gtype');
+  add('mining', 'Channel width factor (× bonus)', CW_T, 'channel width cm', 'factor', F, 'sim-t-channel');
+  add('mining', 'Steep stope factor (× bonus)', ST_T, 'dip °', 'factor', F, 'sim-t-steep');
+  add('mining', 'Ledging factor (× bonus)', LG_T, 'ledge m²', 'factor', F, 'sim-t-ledge');
+  add('mining', 'Difficulty factor on m² (pillar, winze, shaft pillar …)', DF_T, 'difficulty type', 'factor', F, 'sim-t-diff');
+  add('mining', 'Wide raise factor on m²', WR_T, 'wide raise', 'factor', F, 'sim-t-wr');
+  return defs;
+}
+
+// What REV04 says for one band of a table (the policy gives example points, so a band shows the point it contains)
+function simPolicyFor(type, row) {
+  const P = M.policy, inB = x => row.nlo <= x && x <= row.nhi, money = v => 'R ' + (+v).toLocaleString('en-ZA', { minimumFractionDigits: 2 });
+  if (type === BRK_T) { const p = P.break_points.find(([x]) => inB(x)); return p ? money(p[1]) + ' at ' + p[0] : ''; }
+  if (type.endsWith(' FACE ADVANCE BONUS')) {
+    const pts = P.fa_points[type.replace(' FACE ADVANCE BONUS', '')] || [];
+    const p = pts.find(([x]) => inB(x)); return p ? money(p[1]) + ' at ' + p[0] + ' m' : '';
+  }
+  if (type.endsWith(' ADJUSTMENT RATE')) {
+    const starts = P.area[type.replace(' ADJUSTMENT RATE', '')] || [], k = starts.findIndex(inB);
+    return k >= 0 ? '×' + P.area_factors[k] + ' from ' + starts[k] : '';
+  }
+  if (type === SP_T) { const v = P.safety[row.lo]; return v === undefined ? '' : ((v - 1) * 100) + '%'; }
+  if (type === GC_T) { const v = P.gcontrol[row.lo]; return v === undefined ? '' : ((v - 1) * 100) + '%'; }
+  if (type === REP_T) return row.lo === '1' ? '×' + P.safety_rep : '';
+  if (type === AWOP_T) return row.nlo === 1 ? P.awop1 + '%' : row.nlo === 2 ? P.awop2 + '%' : '';
+  if (type === GT_T) return row.lo === 'BREAKNET' || row.lo === 'CLEANNET' ? '' : '×' + P.indirect + ' (services ×' + P.indirect_services + ')';
+  if (type === CW_T) { const c = P.channel.find(([a, b]) => row.nlo <= b && a <= row.nhi); return c ? '×' + c[2] + ' from ' + c[0] + ' cm' : ''; }
+  if (type === ST_T) { const c = P.steep.find(([a, b]) => row.nlo <= b && a <= row.nhi && row.rate > 1); return c ? '×' + c[2] + ' from ' + c[0] + '°' : ''; }
+  if (type === LG_T) return row.rate > 1 ? '×' + P.ledge : '';
+  if (type === DF_T) return P.difficulty[row.lo] !== undefined ? '×' + P.difficulty[row.lo] : '';
+  if (type === WR_T) return row.lo === 'Y' ? '×3 (Annexure 5 only)' : '';
+  // top-up tables are named after the face-length band they belong to
+  const up = type.toUpperCase();
+  if (/GREATER|LESS/.test(up)) {
+    const pts = /GREATER/.test(up) ? P.topup_ge17 : P.topup_lt17;
+    const p = pts.find(([x]) => inB(x)); return p ? money(p[1]) + ' at ' + p[0] + ' m²' : '';
+  }
+  return '';
+}
+
+function simLabel(def, row) {
+  if ([SP_T, GC_T, REP_T, GT_T, DF_T, WR_T].includes(def.type)) return row.lo === '' ? '(none)' : row.lo.replace(/_/g, ' ');
+  return row.lo === row.hi ? row.lo : row.lo + ' – ' + (parseFloat(row.hi) >= 9999 ? 'up' : row.hi);
+}
+
+// Slider range and step around a system value
+function simRange(kind, v) {
+  if (kind === 'pct') return v <= 0 ? [-100, 0, 5] : [0, 200, 5];
+  if (kind === 'rand') { const hi = Math.max(v * 2, 100); return [0, hi, hi > 2000 ? 25 : hi > 200 ? 5 : 1]; }
+  const hi = Math.max(v * 2, 1.5); return [0, Math.ceil(hi * 20) / 20, 0.05];
+}
+
+// One slider (with a number box) bound to a change key
+function simSliderHtml(key, label, sys, lo, hi, step, meta, extra) {
+  return `<div class="sim-row" data-key="${esc(key)}"><div class="d-flex justify-content-between align-items-baseline gap-2">
+      <span class="sim-lbl">${label}</span><span class="sim-meta">${meta}</span></div>
+    <div class="d-flex align-items-center gap-2">
+      <input type="range" class="form-range sim-in" data-key="${esc(key)}" data-sys="${sys}" min="${lo}" max="${hi}" step="${step}" value="${sys}">
+      <input type="number" class="form-control form-control-sm sim-in sim-num" data-key="${esc(key)}" data-sys="${sys}" step="${step}" value="${sys}">${extra || ''}</div></div>`;
+}
 
 function simInit(resp) {
-  SIM = resp;
-  [...new Set(Object.values(SET_GROUPS))].forEach(id => document.getElementById(id).innerHTML = '');
-  resp.settings.forEach(s => {
+  SIM = resp; ED = {};
+  const model = resp.model;
+  const cols = model.columns, d = model.data, n = d[cols[0]].length;
+  M = { n, d, G: model.gangs, sets: model.rate_sets, setOf: model.set_of, policy: model.policy, periods: model.periods };
+  _rtCache = new Map();
+  SIM_BASE = n ? simBase(M) : new Float64Array(0);
+  SIM.m2BySec = {}; model.m2.forEach(r => SIM.m2BySec[r.section] = r.m2);
+
+  [...new Set(Object.values(SIM_GROUPS))].forEach(id => document.getElementById(id).innerHTML = '');
+  const latestIdx = M.sets.length - 1, latest = latestIdx >= 0 ? M.sets[latestIdx] : {};
+  SIM_DEFS = simTableDefs(latest);
+  SIM_DEFS.forEach((def, k) => {
+    let rows = simRows(M, latestIdx, def.type);
+    if (def.type === DF_T) rows = rows.filter(r => r.lo !== 'BELOW_LEVEL');   // below level is set by the crew's m², not here
+    const el = document.createElement('details');
+    el.className = 'sim-tbl'; el.dataset.type = def.type;
+    const sliders = rows.length <= SLIDER_ROWS_MAX;
+    let body = simSliderHtml('S|' + def.type, sliders ? 'All values in this table' : 'All values in this table (every band)', 0, -50, 50, 1,
+      'move to raise / lower every value together', `<span class="sim-pct" data-for="S|${esc(def.type)}">0%</span>`);
+    if (sliders) {
+      body += rows.map(r => {
+        const [lo, hi, st] = simRange(def.kind, r.rate), pol = simPolicyFor(def.type, r);
+        return simSliderHtml(r.key, esc(simLabel(def, r)), r.rate, lo, hi, st,
+          `system <b>${esc(def.fmt(r.rate))}</b>${pol ? ' · REV04 ' + esc(pol) : ''}`);
+      }).join('');
+    } else {
+      body += `<details class="mt-1"><summary class="small text-muted">Set individual values (${rows.length} bands)</summary>
+        <table class="table table-sm mb-2"><thead><tr><th>${esc(def.unit)}</th><th class="text-end">System</th><th class="text-end">REV04</th><th class="text-end" style="width:7.5rem">Your value</th></tr></thead><tbody>` +
+        rows.map(r => `<tr><td>${esc(simLabel(def, r))}</td><td class="text-end">${esc(def.fmt(r.rate))}</td>
+          <td class="text-end small text-muted">${esc(simPolicyFor(def.type, r))}</td>
+          <td><input type="number" step="any" class="form-control form-control-sm sim-in sim-num" data-key="${esc(r.key)}" data-sys="${r.rate}" value="${r.rate}"></td></tr>`).join('') +
+        '</tbody></table></details>';
+    }
+    el.innerHTML = `<summary>${esc(def.title)}${ib(def.info)}<span class="sim-badge d-none" id="sb-${k}">changed</span></summary>${body}`;
+    if (sliders && def.group !== 'rates') el.open = true;
+    document.getElementById(SIM_GROUPS[def.group]).appendChild(el);
+  });
+  // Designation factors: one value per distinct factor in TEAMLEADER FACTOR (applies to every wage code that has it)
+  const tlRows = latest['TEAMLEADER FACTOR'] || [];
+  const des = [...new Set(tlRows.map(r => (+r[2]).toFixed(2)).filter(v => v !== '1.00' && v !== 'NaN'))].sort().reverse();
+  const codes = v => tlRows.filter(r => (+r[2]).toFixed(2) === v).map(r => r[0]);
+  const dEl = document.createElement('details');
+  dEl.className = 'sim-tbl'; dEl.open = true;
+  dEl.innerHTML = `<summary>Designation factors (every wage code with the factor)${ib('sim-t-design')}<span class="sim-badge d-none" id="sb-des">changed</span></summary>` +
+    des.map(v => simSliderHtml('D|' + v, `${esc(DESIGNATION_NAMES[v] || 'Factor')} <span class="text-muted">(${codes(v).length} wage codes)</span>`, +v, 1, 2.5, 0.05,
+      `system <b>×${v}</b>${DESIGNATION_NAMES[v] ? ' · REV04 ×' + v : ''}`)).join('');
+  document.getElementById(SIM_GROUPS.factors).prepend(dEl);
+
+  // Below level stays a reference (it is set by the crew's m², not by a factor)
+  resp.settings.filter(s => s.group === 'mining' && s.label.startsWith('Below level')).forEach(s => {
     const el = document.createElement('div');
     el.className = 'lever';
-    el.innerHTML = `<div class="d-flex align-items-start justify-content-between gap-2">
-        <label>${esc(s.label)}${ib('set-system')}</label><span class="lever-val" style="min-width:0">${esc(s.system)}</span></div>
-      <div class="lever-meta">REV04: <b>${esc(s.policy)}</b>${s.note ? ' · ' + esc(s.note) : ''}${s.differs ? ' <span class="disc-flag">⚠ differs</span>' : ''}</div>`;
-    document.getElementById(SET_GROUPS[s.group] || 'lev-group-rates').appendChild(el);
+    el.innerHTML = `<div class="d-flex align-items-start justify-content-between gap-2"><label>${esc(s.label)}${ib('set-system')}</label>
+      <span class="lever-val" style="min-width:0">${esc(s.system)}</span></div>
+      <div class="lever-meta">REV04: <b>${esc(s.policy)}</b>${s.note ? ' · ' + esc(s.note) : ''} · not adjustable here</div>`;
+    document.getElementById(SIM_GROUPS.mining).appendChild(el);
   });
+
+  document.querySelectorAll('#sim-body .sim-in').forEach(inp => inp.addEventListener('input', () => {
+    const key = inp.dataset.key, v = parseFloat(inp.value), sys = parseFloat(inp.dataset.sys);
+    if (isNaN(v) || Math.abs(v - sys) < 1e-12) delete ED[key]; else ED[key] = v;
+    // keep the slider and the number box of the same setting together
+    document.querySelectorAll(`#sim-body .sim-in[data-key="${CSS.escape(key)}"]`).forEach(o => { if (o !== inp && !isNaN(v)) o.value = v; });
+    const row = inp.closest('.sim-row, tr'); if (row) row.classList.toggle('changed', key in ED);
+    const pct = document.querySelector(`#sim-body .sim-pct[data-for="${CSS.escape(key)}"]`);
+    if (pct) pct.textContent = (v > 0 ? '+' : '') + (isNaN(v) ? 0 : v) + '%';
+    simScheduleRender();
+  }));
+  document.getElementById('btn-sim-reset').onclick = () => {
+    ED = {};
+    document.querySelectorAll('#sim-body .sim-in').forEach(inp => { inp.value = inp.dataset.sys; });
+    document.querySelectorAll('#sim-body .changed').forEach(el => el.classList.remove('changed'));
+    document.querySelectorAll('#sim-body .sim-pct').forEach(el => el.textContent = '0%');
+    simRender();
+  };
 
   const nM = resp.periods.length;
   document.getElementById('sim-scope-note').innerHTML = nM
-    ? `Paid figures: ${nM} fully paid month(s), ${pLbl(resp.periods[0])} – ${pLbl(resp.periods[nM - 1])}, stope team` +
+    ? `Using ${nM} fully paid month(s): ${pLbl(resp.periods[0])} – ${pLbl(resp.periods[nM - 1])}, stope team crews` +
       (state.section !== 'ALL' ? `, section ${esc(state.section)}` : '') + (state.gangtypes.length ? `, ${esc(state.gangtypes.join(', '))}` : '') + '.' +
-      (resp.settings_period ? ` Settings: the RATES table of ${pLbl(resp.settings_period)}.` : '') +
       (resp.excluded_partial.length ? ` ${resp.excluded_partial.map(pLbl).join(', ')} left out because payroll is still being paid.` : '')
     : 'No fully paid months in the selected range.';
-
-  const secs = resp.by_section, types = resp.by_type;
-  const sum = (rs, k) => rs.reduce((a, r) => a + (r[k] || 0), 0);
-  const prod = sum(secs, 'production'), safe = sum(secs, 'safety'), tot = prod + safe, m2 = sum(secs, 'm2');
-  const nDiff = resp.settings.filter(s => s.differs).length;
-  const card = (lbl, val, sub) => `<div class="col-md-6 col-xl-3"><div class="card shadow-sm h-100 sim-kpi"><div class="card-body py-2">
-    <div class="kpi-lbl">${lbl}</div><div class="kpi-val" style="font-size:1.25rem">${val}</div><div class="small">${sub}</div></div></div></div>`;
-  document.getElementById('sim-kpis').innerHTML =
-    card('Paid (payroll)', fmtR(tot), `Production ${fmtRm(prod)} · Safety ${fmtRm(safe)}`) +
-    card('R / m²', fmtR(m2 ? tot / m2 : null), `${fmtN(m2)} m² actual`) +
-    card('Settings checked', fmtN(resp.settings.length), `${fmtN(resp.settings.length - nDiff)} match REV04`) +
-    card('Settings that differ', `<span class="${nDiff ? 'brs-delta-warn' : 'brs-delta-good'}">${fmtN(nDiff)}</span>`, 'see sub-tab 2 for the detail');
-
-  document.getElementById('tbl-sim-section').innerHTML = secs.map(r => {
-    const t = r.production + r.safety;
-    return `<tr><td class="fw-semibold">${r.section}</td><td class="text-end">${fmtN(r.m2)}</td><td class="text-end">${fmtR(r.production)}</td>
-      <td class="text-end">${fmtR(r.safety)}</td><td class="text-end fw-bold">${fmtR(t)}</td><td class="text-end">${fmtR(r.m2 ? t / r.m2 : null)}</td></tr>`;
-  }).join('');
-  document.getElementById('tbl-sim-section-foot').innerHTML = `<tr><th>Total</th><th class="text-end">${fmtN(m2)}</th>
-    <th class="text-end">${fmtR(prod)}</th><th class="text-end">${fmtR(safe)}</th><th class="text-end">${fmtR(tot)}</th>
-    <th class="text-end">${fmtR(m2 ? tot / m2 : null)}</th></tr>`;
-  makeChart('chart-sim-section', { type: 'bar',
-    data: { labels: secs.map(r => r.section), datasets: [
-      { label: 'Production', data: secs.map(r => r.production), backgroundColor: '#1A2744' },
-      { label: 'Safety', data: secs.map(r => r.safety), backgroundColor: '#D4A017' }] },
-    options: { responsive: true, maintainAspectRatio: false, animation: false,
-      plugins: { legend: legendBottom, tooltip: { mode: 'index', intersect: false, callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtR(c.parsed.y) } } },
-      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: v => fmtRm(v) }, grid: { color: '#eee' } } } } });
-  document.getElementById('tbl-sim-type').innerHTML = types.map(r => {
-    const t = r.production + r.safety;
-    return `<tr><td><span class="badge" style="background:${gtColor(r.gang_type)}">${esc(r.gang_type)}</span></td><td class="text-end">${fmtN(r.people)}</td>
-      <td class="text-end">${fmtR(r.production)}</td><td class="text-end">${fmtR(r.safety)}</td><td class="text-end fw-bold">${fmtR(t)}</td>
-      <td class="text-end">${fmtPct(tot ? t / tot : null)}</td></tr>`;
-  }).join('');
-
   simRenderDiscrepancies();
   document.getElementById('sim-loading').classList.add('d-none');
   document.getElementById('sim-body').classList.remove('d-none');
+  simRender();
   initInfo();
+}
+
+let _simTimer = null;
+function simScheduleRender() { clearTimeout(_simTimer); _simTimer = setTimeout(simRender, 60); }
+
+// the table (or designation group) a change belongs to
+function simGroupOf(key) { return key.startsWith('D|') ? 'D' : key.startsWith('S|') ? key.slice(2) : key.split('|')[1]; }
+
+function simRender() {
+  const d = M.d, n = M.n, nM = (SIM.periods.length || 1);
+  const delta = n ? simRun(M, ED, SIM_BASE) : new Float64Array(0);
+  let cur = 0, prop = 0, curProd = 0, curSafe = 0, dProd = 0, dSafe = 0, affected = 0;
+  const bySec = {}, byType = {};
+  for (let i = 0; i < n; i++) {
+    const c = d.paid_prod[i] + d.paid_safety[i], dd = delta[2 * i] + delta[2 * i + 1];
+    cur += c; prop += c + dd; curProd += d.paid_prod[i]; curSafe += d.paid_safety[i];
+    dProd += delta[2 * i]; dSafe += delta[2 * i + 1];
+    if (Math.abs(dd) > 1) affected++;
+    const s = bySec[d.section[i]] ||= { cur: 0, prop: 0 };
+    s.cur += c; s.prop += c + dd;
+    const t = byType[d.gang_type[i]] ||= { cur: 0, prop: 0, people: 0 };
+    t.cur += c; t.prop += c + dd; if (c !== 0) t.people++;
+  }
+  const m2 = Object.values(SIM.m2BySec).reduce((a, b) => a + b, 0);
+  const diff = prop - cur;
+  const cls = v => Math.abs(v) < 0.5 ? '' : v > 0 ? 'brs-delta-warn' : 'brs-delta-good';
+  const sign = v => (v > 0 ? '+' : '') + fmtR(v);
+  const card = (lbl, val, sub) => `<div class="col-md-6 col-xl-3"><div class="card shadow-sm h-100 sim-kpi"><div class="card-body py-2">
+    <div class="kpi-lbl">${lbl}</div><div class="kpi-val" style="font-size:1.25rem">${val}</div><div class="small">${sub}</div></div></div></div>`;
+  document.getElementById('sim-kpis').innerHTML =
+    card('Current (payroll)', fmtR(cur), `Production ${fmtRm(curProd)} · Safety ${fmtRm(curSafe)}`) +
+    card('Proposed', fmtR(prop), `Production ${fmtRm(curProd + dProd)} · Safety ${fmtRm(curSafe + dSafe)}`) +
+    card('Change', `<span class="${cls(diff)}">${sign(diff)}</span>`,
+      `<span class="${cls(diff)}">${cur ? (diff >= 0 ? '+' : '') + (diff / cur * 100).toFixed(2) + '%' : ''}</span> · per year <b>${sign(diff / nM * 12)}</b>`) +
+    card('R / m²', `${fmtR(m2 ? cur / m2 : null)} → ${fmtR(m2 ? prop / m2 : null)}`, `${fmtN(affected)} person-months affected`);
+
+  // "changed" badge on each table
+  const touched = new Set(Object.keys(ED).map(simGroupOf));
+  SIM_DEFS.forEach((def, k) => { const b = document.getElementById('sb-' + k); if (b) b.classList.toggle('d-none', !touched.has(def.type)); });
+  const bd = document.getElementById('sb-des'); if (bd) bd.classList.toggle('d-none', !touched.has('D'));
+
+  // What each change costs on its own (one row per changed table / designation group)
+  const rows = [...touched].map(g => {
+    const E1 = {}; Object.keys(ED).forEach(k => { if (simGroupOf(k) === g) E1[k] = ED[k]; });
+    const dl = simRun(M, E1, SIM_BASE);
+    let tot = 0, ppl = 0;
+    for (let i = 0; i < n; i++) { const v = dl[2 * i] + dl[2 * i + 1]; tot += v; if (Math.abs(v) > 1) ppl++; }
+    const def = SIM_DEFS.find(x => x.type === g);
+    const keys = Object.keys(E1), what = keys.length === 1 && keys[0].startsWith('S|') ? (E1[keys[0]] > 0 ? '+' : '') + E1[keys[0]] + '% on every value'
+      : `${fmtN(keys.length)} value${keys.length > 1 ? 's' : ''} changed`;
+    return `<tr><td class="fw-semibold">${esc(g === 'D' ? 'Designation factors' : def ? def.title : g)}</td><td class="text-end">${what}</td>
+      <td class="text-end ${cls(tot)}">${sign(tot)}</td><td class="text-end ${cls(tot)}">${sign(tot / nM * 12)}</td><td class="text-end">${fmtN(ppl)}</td></tr>`;
+  });
+  document.getElementById('tbl-sim-changes').innerHTML = rows.length ? rows.join('')
+    : '<tr><td colspan="5" class="empty-state">No changes yet — move a slider.</td></tr>';
+  document.getElementById('tbl-sim-changes-foot').innerHTML = rows.length
+    ? `<tr><th>All changes together</th><th></th><th class="text-end ${cls(diff)}">${sign(diff)}</th>
+       <th class="text-end ${cls(diff)}">${sign(diff / nM * 12)}</th><th class="text-end">${fmtN(affected)}</th></tr>` : '';
+
+  const secs = Object.keys(bySec).sort();
+  document.getElementById('tbl-sim-section').innerHTML = secs.map(s => {
+    const v = bySec[s], m = SIM.m2BySec[s] || 0, dv = v.prop - v.cur;
+    return `<tr><td class="fw-semibold">${s}</td><td class="text-end">${fmtN(m)}</td><td class="text-end">${fmtR(v.cur)}</td>
+      <td class="text-end">${fmtR(v.prop)}</td><td class="text-end ${cls(dv)}">${sign(dv)}</td>
+      <td class="text-end">${fmtR(m ? v.cur / m : null)}</td><td class="text-end">${fmtR(m ? v.prop / m : null)}</td></tr>`;
+  }).join('');
+  document.getElementById('tbl-sim-section-foot').innerHTML = `<tr><th>Total</th><th class="text-end">${fmtN(m2)}</th>
+    <th class="text-end">${fmtR(cur)}</th><th class="text-end">${fmtR(prop)}</th><th class="text-end ${cls(diff)}">${sign(diff)}</th>
+    <th class="text-end">${fmtR(m2 ? cur / m2 : null)}</th><th class="text-end">${fmtR(m2 ? prop / m2 : null)}</th></tr>`;
+  makeChart('chart-sim-section', { type: 'bar',
+    data: { labels: secs, datasets: [
+      { label: 'Current (payroll)', data: secs.map(s => bySec[s].cur), backgroundColor: '#1A2744' },
+      { label: 'Proposed', data: secs.map(s => bySec[s].prop), backgroundColor: '#D4A017' }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: { legend: legendBottom, tooltip: { mode: 'index', intersect: false, callbacks: { label: c => ' ' + c.dataset.label + ': ' + fmtR(c.parsed.y) } } },
+      scales: { x: { grid: { display: false } }, y: { ticks: { callback: v => fmtRm(v) }, grid: { color: '#eee' } } } } });
+
+  document.getElementById('tbl-sim-type').innerHTML = Object.entries(byType).sort((a, b) => b[1].cur - a[1].cur).map(([t, v]) => {
+    const dv = v.prop - v.cur;
+    return `<tr><td><span class="badge" style="background:${gtColor(t)}">${esc(t)}</span></td><td class="text-end">${fmtN(v.people)}</td>
+      <td class="text-end">${fmtR(v.cur)}</td><td class="text-end">${fmtR(v.prop)}</td><td class="text-end ${cls(dv)}">${sign(dv)}</td>
+      <td class="text-end ${cls(dv)}">${v.cur ? (dv >= 0 ? '+' : '') + (dv / v.cur * 100).toFixed(2) + '%' : '—'}</td></tr>`;
+  }).join('');
 }
 
 function simRenderDiscrepancies() {

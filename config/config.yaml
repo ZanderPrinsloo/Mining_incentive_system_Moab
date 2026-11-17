@@ -1,20 +1,35 @@
-# Committed defaults. Machine-specific values (server, database, credentials)
-# belong in .env, which overrides anything here. See config/settings.py.
+# ============================================================
+# Moab Khotsong Stoping Bonus Dashboard - Configuration
+# Committed defaults. Machine-specific values (server, database, SQL login)
+# belong in .env, which overrides anything here. See .env.example.
+# ============================================================
 
 database:
   # Moab Khotsong bonus database (iCalc, business unit MA).
-  server: ICALC2000\DEVELOPMENT
-  name: STPTM15000
-  driver: ODBC Driver 17 for SQL Server
-  trusted_connection: true   # Windows authentication for local dev
+  server: "localhost\\MSSQLSERVER01"
+  database: "STPTM15000"
   username: ""
   password: ""
-  trust_server_certificate: true
+  use_windows_auth: true          # false, or DB_USERNAME set, = SQL login
+  trust_server_certificate: true  # TrustServerCertificate=yes (needed for ODBC Driver 18, harmless on 17)
+  driver: "ODBC Driver 17 for SQL Server"
+  connection_timeout: 30
+  command_timeout: 120
+  pool_size: 5
+  retry_attempts: 3
+  retry_delay_seconds: 5
 
 web:
-  host: 0.0.0.0   # listen on all network cards so other PCs on the network can open it
-  port: 5000
-  debug: true
+  host: "0.0.0.0"   # listen on all network cards so other PCs on the network can open it
+  port: 5004
+  debug: false      # never leave true on a server: the Werkzeug debugger allows remote code execution
+
+logging:
+  level: "INFO"
+  log_dir: "logs"
+  max_bytes: 10485760
+  backup_count: 5
+  format: "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
 
 scope:
   # The stope team participants (PAYROLL rows with TABLENAME = PARTICIPANTSEARN: codes KA stope team,

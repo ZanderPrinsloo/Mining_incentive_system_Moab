@@ -13,9 +13,17 @@ def port_in_use(host, port):
 
 
 if __name__ == "__main__":
-    # The debug reloader's child process runs this again while the parent holds the port.
-    if os.environ.get("WERKZEUG_RUN_MAIN") != "true" and port_in_use(settings.WEB_HOST, settings.WEB_PORT):
-        sys.exit(f"Port {settings.WEB_PORT} is already in use - the dashboard is probably already running "
-                 f"(another terminal or VS Code debug session). Stop it first (Shift+F5), or set WEB_PORT in .env.")
+    port = settings.WEB_PORT
+    # The debug reloader's child process runs this again while the parent holds the port: leave it alone.
+    if os.environ.get("WERKZEUG_RUN_MAIN") != "true" and port_in_use(settings.WEB_HOST, port):
+        # Another copy (an earlier F5 session, run_server.py or the service) already has the port: use the next free one
+        # so F5 still works. The browser opens on the port printed in "Running on ...".
+        free = next((p for p in range(port + 1, port + 11) if not port_in_use(settings.WEB_HOST, p)), None)
+        if free is None:
+            print(f"Ports {port}-{port + 10} are all in use. Stop the other dashboard or set WEB_PORT in .env.",
+                  file=sys.stderr, flush=True)
+            os._exit(1)
+        print(f"Port {port} is already in use (another dashboard is running). Using port {free} instead.", flush=True)
+        port = free
     from web.app import app
-    app.run(host=settings.WEB_HOST, port=settings.WEB_PORT, debug=settings.WEB_DEBUG)
+    app.run(host=settings.WEB_HOST, port=port, debug=settings.WEB_DEBUG)

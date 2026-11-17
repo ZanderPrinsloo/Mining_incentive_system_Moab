@@ -2,7 +2,11 @@ Flask>=3.1
 # 2.0.x: 2.1 hard-imports compiled extensions, which Windows Application Control blocks here;
 # 2.0 falls back to pure Python when they fail to load.
 SQLAlchemy>=2.0,<2.1
-pyodbc>=5.0
+# 5.3.x: pyodbc 5.5 is blocked by Windows Application Control on this PC.
+pyodbc>=5.0,<5.4
 python-dotenv>=1.0
 PyYAML>=6.0
 openpyxl>=3.1
+waitress>=3.0
+# Windows service (run_service.py / deploy\install_service.bat)
+pywin32>=306; sys_platform == 'win32'
