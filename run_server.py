@@ -1,9 +1,7 @@
-"""Production entry point for the Moab Stoping Analysis dashboard.
+"""Production entry point for the Moab Stoping Bonus dashboard.
 
-Serves the Flask app with Waitress on all network interfaces so colleagues
-on the intranet can open http://<server-hostname>:5004 in a browser.
-
-For local development use `python run_web.py` (Flask debug server) instead.
+Serves the Flask app with Waitress on all network interfaces so colleagues on the intranet can open
+http://<server-hostname>:5004 in a browser. For development press F5 in VS Code (run_web.py, Flask).
 """
 import os
 import sys
@@ -23,5 +21,5 @@ PORT = int(os.getenv("PORT", settings.WEB_PORT))
 THREADS = int(os.getenv("WEB_THREADS", "8"))
 
 if __name__ == "__main__":
-    print(f"Dashboard serving on http://{HOST}:{PORT}")
+    print(f"Dashboard serving on http://{HOST}:{PORT}", flush=True)
     serve(app, host=HOST, port=PORT, threads=THREADS)

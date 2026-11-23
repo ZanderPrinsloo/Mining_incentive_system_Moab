@@ -1,10 +1,8 @@
-# Deploying the Moab Khotsong Dashboard to a company server
+# Deploying the Moab Dashboard to a company server
 
-The app is a Flask dashboard (Waitress WSGI server) that reads the iCalc bonus database **STPTM15000** on SQL Server.
-This guide installs it as a **Windows service** that starts automatically on boot and is reachable on the intranet at
-`http://<server>:5004` (Doornkop 5000, Tshepong 5001, Pakisa 5002, Mponeng 5003, Moab 5004).
-
-The dashboard only reads: no stored procedures or extra database objects are needed.
+The app is a Flask dashboard served by **Waitress** that reads the bonus database **STPTM15000** on SQL Server.
+This guide installs it as a **Windows service** that starts automatically on boot and is reachable on the intranet
+at `http://<server>:5004` (Doornkop 5000, Tshepong 5001, Pakisa 5002, Mponeng 5003, Moab 5004).
 
 ---
 
@@ -12,32 +10,31 @@ The dashboard only reads: no stored procedures or extra database objects are nee
 
 You need on the server:
 
-1. **Python 3.12+**.
-2. **ODBC Driver 17 for SQL Server**. Check with:
+1. **Python 3.12+, installed "for all users"** (e.g. `C:\Program Files\Python312`). The service runs the real
+   `python.exe` behind the `.venv`, so the service account must be able to read that Python folder — a per-user install
+   under someone's `AppData` usually fails for a service account.
+2. **ODBC Driver 17 for SQL Server** (the driver named in `config\config.yaml`). Check with:
    ```bat
    reg query "HKLM\SOFTWARE\ODBC\ODBCINST.INI\ODBC Driver 17 for SQL Server"
    ```
    If missing, install it from
    https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server (ask IT if needed).
 3. **Network access** from the server to the SQL Server that holds STPTM15000.
-4. The **`.env` file** (not in git). Copy `.env.example` to `.env` in the project folder and set:
+4. The **`.env` file** (not in git). Create it in the project folder on the server:
    ```
    DB_SERVER=<sql-server>\<instance>
    DB_DATABASE=STPTM15000
    ```
-   By default the app uses **Windows authentication**: the account the service runs as must have read access to
-   STPTM15000. For a SQL login instead, also set `DB_USERNAME` and `DB_PASSWORD` (setting `DB_USERNAME` switches to
-   SQL login; `DB_TRUSTED=1` / `DB_TRUSTED=0` forces Windows / SQL login). `TrustServerCertificate=yes` is on by
-   default (`DB_TRUST_CERT=0` turns it off).
-
-All variables: `DB_SERVER`, `DB_DATABASE`, `DB_DRIVER`, `DB_USERNAME`, `DB_PASSWORD`, `DB_TRUSTED`, `DB_TRUST_CERT`,
-`WEB_PORT`, `WEB_DEBUG`. Real environment variables always win over `.env`, and `.env` over `config\config.yaml`.
+   (Copy `.env.example`. Other variables, the same as Pakisa / Tshepong: `DB_DRIVER`, `DB_USERNAME`, `DB_PASSWORD`,
+   `DB_TRUSTED` (1 = Windows login, 0 = SQL login), `DB_TRUST_CERT` (TrustServerCertificate, on by default), `WEB_PORT`.)
+   By default Moab uses **Windows authentication**: the account the service runs as must have read access to STPTM15000.
+   No stored procedures or extra database objects are needed — the dashboard only reads.
 
 ---
 
 ## Deployment steps
 
-Copy the whole project folder to the server (not the `.venv` folder: it is rebuilt there). Then on the server:
+Copy the whole project folder to the server (e.g. `C:\inetpub\moab`). Then, on the server:
 
 ### 1. One-time setup (elevated Command Prompt)
 
@@ -46,39 +43,63 @@ cd C:\<path-to-project>
 deploy\setup.bat
 ```
 
-Creates the virtual environment, installs the dependencies (`requirements.txt`, including `pywin32`) and opens
-firewall port 5004. Needs internet for pip.
+Creates the virtual environment, installs `requirements.txt` (incl. Waitress) + `pywin32`, and opens firewall
+port 5004. Needs internet for pip.
 
 ### 2. Install and start the service
 
 ```bat
-deploy\install_service.bat
+deploy\install_service.bat DOMAIN\serviceaccount password
 ```
 
-By default the service runs as **LocalSystem**. With Windows authentication that account usually has no access to
-the database, so run it as an account that does:
-
-```bat
-deploy\install_service.bat DOMAIN\youruser yourpassword
-```
-
-(or use a SQL login in `.env`).
+Because the app uses Windows authentication, run the service as an account that can read STPTM15000 (LocalSystem
+usually cannot). Without arguments it installs as LocalSystem.
 
 ### 3. Verify
 
-On the server open `http://localhost:5004` and `http://localhost:5004/api/health` (it reports the database
-connection). From another PC open `http://<server-name>:5004`.
+On the server: `http://localhost:5004`. From another PC: `http://<server-name>:5004`.
 
-The first load after a fresh install reads every month from the database (about a minute); the result is cached in
-`data\cache`, so later loads are instant.
-
-Logs: `logs\moab.log` (rotating). Uninstall: `deploy\uninstall_service.bat`. Foreground test: `deploy\start.bat`.
+To uninstall: `deploy\uninstall_service.bat`.
 
 ---
 
-## Notes
+## Day-to-day operations
 
-- Keep `debug: false` (the default in `config.yaml`) on a server: Flask's debug mode allows remote code execution.
-- Two dashboards cannot share a port: change `WEB_PORT` in `.env` and the firewall rule if 5004 is taken.
-- Unknown URLs return a normal 404 (logged as a warning); real errors return a JSON error with status 500 and the
-  traceback in `logs\moab.log`.
+| Task | Command |
+|---|---|
+| Start service | `deploy\start_service.bat` (or `.venv\Scripts\python.exe run_service.py start`) |
+| Stop service | `deploy\stop_service.bat` (or `.venv\Scripts\python.exe run_service.py stop`) |
+| Restart service | `.venv\Scripts\python.exe run_service.py restart` |
+| Run in the foreground (test) | `.venv\Scripts\python.exe run_server.py` (Ctrl+C to stop) |
+| On your own PC | press **F5** in VS Code (Flask; uses the next free port if 5004 is taken) |
+
+The service is **`iCalcMoabDashboard`** — shown as **"iCalc Moab Khotsong Stoping Bonus Dashboard"** in services.msc
+(search for "iCalc"). Every .bat file and every `run_service.py` command checks for administrator rights first. Logs: `logs\service.log` (service) and `logs\moab.log` (dashboard).
+
+The first start after an update can take a minute while each month's data is cached (`data\cache`); after that
+screens load in under a second. **Reload data** in the dashboard clears the cache.
+
+---
+
+## Updating to a new version
+
+```bat
+cd C:\<path-to-project>
+git pull
+deploy\setup.bat
+.venv\Scripts\python.exe run_service.py restart
+```
+
+---
+
+## Troubleshooting
+
+- **Works on the server but not from other PCs** — firewall: re-run `deploy\setup.bat` elevated, or ask IT to
+  open TCP 5004.
+- **Pages load but show "Could not load data"** — the service account cannot reach or read STPTM15000, or the ODBC
+  driver differs from `config\config.yaml`.
+- **Service won't start / error 1053** — read `logs\service.log` first, then Event Viewer → Application log (source
+  `iCalcMoabDashboard`). The service reports "running" immediately and loads the dashboard afterwards, so 1053 now
+  points to Python itself not starting: check the Python install is "for all users" and that `deploy\setup.bat` ran
+  (it installs pywin32). Reinstall after moving the folder: `uninstall_service.bat` then `install_service.bat`.
+- **Port already used** — set `PORT=<other>` as a system environment variable for the service (and open that port).
