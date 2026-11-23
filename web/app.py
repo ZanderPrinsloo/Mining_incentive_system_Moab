@@ -81,6 +81,8 @@ def create_app():
                      endpoint="sqm")
     app.add_url_rule("/api/performance", view_func=api(lambda: queries.period_performance(filters())),
                      endpoint="performance")
+    app.add_url_rule("/api/safety", view_func=api(lambda: queries.safety_analysis(filters())),
+                     endpoint="safety")
     app.add_url_rule("/api/forecast", view_func=api(lambda: queries.forecast(filters())),
                      endpoint="forecast")
 

@@ -1766,6 +1766,141 @@ def simulator_data(f):
     }
 
 
+# ---------------------------------------------------------------- safety tab
+
+DIRECT_TYPES = ("BREAKNET", "CLEANNET", "BACKFILL")
+
+
+def _incident_counts(ind, gc):
+    """Dressings, LTIs, loss of life and Golden Control failures behind a safety indicator (0, D1, L1, D2, D1L1, L2,
+    D2L1, LOL) and a Golden Control indicator (G, GG)."""
+    ind = (ind or "0").strip().upper()
+    dressings = ltis = lol = 0
+    if ind == "LOL":
+        lol = 1
+    else:
+        for kind, n in re.findall(r"([DL])(\d+)", ind):
+            if kind == "D":
+                dressings += int(n)
+            else:
+                ltis += int(n)
+    gcn = 2 if gc == "GG" else 1 if gc == "G" else 0
+    return dressings, ltis, lol, gcn
+
+
+def safety_analysis(f):
+    """Safety bonus paid, safety bonus lost to incidents, and the crews' incidents.
+
+    Paid = payroll code 71 (includes the safety representative bonus). Lost = the safety bonus a person did not get
+    because of the crew's safety indicator: the safety bonus is 100% of the breaking bonus (policy 6.2), so the loss is
+    the person's safety bonus below their breaking bonus (before AWOP and the representative bonus). One record per crew
+    and month, from its breaking gang."""
+    monthly, crew_months, wage, wps = [], [], [], []
+    for p in f.periods:
+        facts = period_facts(p)
+        gangs = {g["gang"]: g for g in facts["gangs"]}
+        wp_name = {(w["section"], w["workplace"]): w for w in facts["workplaces"]}
+        gt_of = facts["gang_types"]
+        crew_gangs = defaultdict(list)
+        for g in facts["gangs"]:
+            if g["crew"] and g["gang_type"] in DIRECT_TYPES and f.sec_ok(g["section"]) and f.type_ok(g["gang_type"]):
+                crew_gangs[(g["section"], g["crew"])].append(g["gang"])
+        gang_crew = {gg: k for k, v in crew_gangs.items() for gg in v}
+        wps_of = defaultdict(dict)
+        for w in facts["gang_workplaces"]:
+            wps_of[w["gang"]].setdefault(w["workplace"], w)
+
+        # month totals over everything payroll / the calculation paid in scope (crews and in-direct participants)
+        paid_safety = paid_prod = 0.0
+        for key, paid in facts["emp_paid"].items():
+            gang = key.split("|", 1)[1]
+            if f.sec_ok(paid["section"]) and f.type_ok(gt_of.get(gang, UNMAPPED)):
+                paid_safety += paid["safety"]
+                paid_prod += paid["production"]
+        lost_all = lost_indirect = 0.0
+        per_crew = defaultdict(lambda: {"emps": set(), "paid": 0.0, "paid_prod": 0.0, "lost": 0.0, "rep": False,
+                                        "topup": 0.0})
+        per_wc = {}
+        seen_paid = set()
+        for x in facts["people"]:
+            gt = gt_of.get(x["gang"], UNMAPPED)
+            if not (f.sec_ok(x["section"]) and f.type_ok(gt)):
+                continue
+            lost = max(0.0, (x["breaking"] or 0) - (x["safety_base"] or 0)) if (x["breaking"] or 0) > 0 else 0.0
+            if lost < 0.005:
+                lost = 0.0
+            lost_all += lost
+            ck = gang_crew.get(x["gang"])
+            if ck is None:
+                lost_indirect += lost
+                continue
+            c = per_crew[ck]
+            c["emps"].add(x["emp"])
+            c["lost"] += lost
+            c["topup"] += x["topup"] or 0
+            c["rep"] = c["rep"] or (x["rep_ind"] not in ("", "0", None))
+            pkey = f"{x['emp']}|{x['gang']}"
+            paid = facts["emp_paid"].get(pkey)
+            first = pkey not in seen_paid and paid is not None
+            if first:
+                seen_paid.add(pkey)
+                c["paid"] += paid["safety"]
+                c["paid_prod"] += paid["production"]
+            wk = (ck, x["wagecode"] or "")
+            w = per_wc.setdefault(wk, {"descr": x["wage_descr"] or "", "emps": set(), "paid": 0.0, "lost": 0.0, "rep": 0})
+            w["emps"].add(x["emp"])
+            w["lost"] += lost
+            if first:
+                w["paid"] += paid["safety"]
+            if x["rep_ind"] not in ("", "0", None):
+                w["rep"] += 1
+
+        n_inc = dress_t = lti_t = lol_t = gc_t = 0
+        crews_n = 0
+        for ck, gl in crew_gangs.items():
+            g = next((gangs[n] for n in gl if gangs[n]["gang_type"] == BREAKING), gangs[gl[0]])
+            crews_n += 1
+            ind = g["safety_ind"] if g["safety_ind"] not in ("", None) else "0"
+            gc = g["gc_ind"] or ""
+            dressings, ltis, lol, gcn = _incident_counts(ind, gc)
+            inc = dressings + ltis + lol + gcn
+            c = per_crew.get(ck, {"emps": set(), "paid": 0.0, "paid_prod": 0.0, "lost": 0.0, "rep": False, "topup": 0.0})
+            wks = {}
+            for n in gl:
+                for wk, w in wps_of.get(n, {}).items():
+                    wks.setdefault(wk, w)
+            m2_by_type = defaultdict(float)
+            for wk, w in wks.items():
+                m2_by_type[(w["rate_type"] or "STOPING").upper()] += w["m2"] or 0.0
+                pw = wp_name.get((ck[0], wk), {})
+                wps.append({"period": p, "section": ck[0], "crew": ck[1], "wtype": (w["rate_type"] or "STOPING").upper(),
+                            "workplace": wk, "name": pw.get("name") or "", "m2": round(w["m2"] or 0.0, 1),
+                            "hit": bool(inc)})
+            wtype = max(m2_by_type, key=m2_by_type.get) if m2_by_type else "STOPING"
+            topup_lost = ((g["sweep_factor"] or 0) > 0 and (g["crew_safety_ind"] or "0") not in ("0", "")
+                          and c["topup"] < 0.005)
+            crew_months.append({
+                "period": p, "section": ck[0], "crew": ck[1], "wtype": wtype, "rep": bool(c["rep"]),
+                "ind": ind, "descr": g["safety_descr"] or "", "gc": gc or "", "gc_descr": g["gc_descr"] or "",
+                "dress": dressings, "lti": ltis, "lol": lol, "gcn": gcn, "inc": inc,
+                "pct": g["safety_pct"], "lost": round(c["lost"], 2), "paid": round(c["paid"], 2),
+                "paid_prod": round(c["paid_prod"], 2), "people": len(c["emps"]), "m2": round(g["crew_m2"] or 0.0, 1),
+                "topup_lost": bool(topup_lost)})
+            n_inc += inc
+            dress_t += dressings
+            lti_t += ltis
+            lol_t += lol
+            gc_t += gcn
+        for (ck, wc), w in per_wc.items():
+            wage.append({"period": p, "section": ck[0], "crew": ck[1], "wc": wc, "descr": w["descr"],
+                         "n": len(w["emps"]), "paid": round(w["paid"], 2), "lost": round(w["lost"], 2), "reps": w["rep"]})
+        monthly.append({"period": p, "paid": round(paid_safety, 2), "paid_prod": round(paid_prod, 2),
+                        "lost": round(lost_all, 2), "lost_indirect": round(lost_indirect, 2), "crews": crews_n,
+                        "incidents": n_inc, "dress": dress_t, "lti": lti_t, "lol": lol_t, "gc": gc_t,
+                        "partial": facts["partial"]})
+    return {"periods": list(f.periods), "monthly": monthly, "crew_months": crew_months, "wage": wage, "workplaces": wps}
+
+
 def period_performance(f):
     """Month-by-month figures for the Forecast tab (performance vs target). One row per month:
     actual m², breaking gangs with m², stope team people paid, stope team bonus (payroll) and the

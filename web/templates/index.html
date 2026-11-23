@@ -298,6 +298,8 @@
       <i class="bi bi-table me-1"></i>Gang Analysis</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-labour">
       <i class="bi bi-people me-1"></i>Labour Analysis</a></li>
+    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-safety">
+      <i class="bi bi-shield-exclamation me-1"></i>Safety</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-forecast">
       <i class="bi bi-graph-up-arrow me-1"></i>Forecast</a></li>
     <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-bonus-rule">
@@ -923,6 +925,170 @@
       </div>
     </div>
 
+    <!-- ══ TAB: Safety ══════════════════════════════════════════════════════ -->
+    <div class="tab-pane fade pt-3" id="tab-safety">
+      <div id="sf-loading" class="empty-state">Open this tab to load the safety figures.</div>
+
+      <!-- 1. Safety bonus paid and lost -->
+      <div class="card shadow-sm mb-3 d-none sf-card" id="card-sf-bonus">
+        <div class="card-body">
+          <div class="section-header mb-1">Safety Bonus Paid and Lost</div>
+          <p class="small text-muted mb-3">The safety bonus is paid on top of the production bonus: <b>100% of the breaking bonus</b> when the crew has no
+            incident (REV04 6.2). A dressing, an LTI, a Golden Control failure or a loss of life in the section takes part of it away.
+            <b>Paid</b> is what payroll paid (code 71, including the safety representative bonus). <b>Lost</b> is the safety bonus people did not get because of
+            the safety indicator on their crew: their safety bonus below their breaking bonus. Selected months, sections and gang types as set above.</p>
+          <div class="row g-3 mb-3" id="sf-kpis"></div>
+          <div id="sf-partial"></div>
+          <div class="row g-3">
+            <div class="col-xl-7">
+              <div class="fw-semibold small mb-1">Safety bonus paid and lost by month <span class="ib" data-k="sf-chart"></span></div>
+              <div class="chart-wrap" style="height:300px"><canvas id="chart-sf-month"></canvas></div>
+            </div>
+            <div class="col-xl-5">
+              <div class="fw-semibold small mb-1">Bonus lost by incident type <span class="ib" data-k="sf-type"></span></div>
+              <div class="table-wrap">
+                <table class="table table-sm table-bordered table-hover mb-0">
+                  <thead><tr><th>Indicator<span class="ib" data-k="sf-h-indicator"></span></th><th>What happened<span class="ib" data-k="sf-h-what-happened"></span></th><th class="text-end">Crew-months<span class="ib" data-k="sf-h-crew-months"></span></th><th class="text-end">Bonus lost<span class="ib" data-k="sf-h-bonus-lost"></span></th><th class="text-end">Share<span class="ib" data-k="sf-h-share"></span></th></tr></thead>
+                  <tbody id="tbl-sf-type"></tbody><tfoot id="tbl-sf-type-foot"></tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="fw-semibold small mt-3 mb-1">By section <span class="ib" data-k="sf-sec"></span></div>
+          <div class="table-wrap">
+            <table class="table table-sm table-bordered table-hover mb-0">
+              <thead><tr><th>Section<span class="ib" data-k="sf-h-section"></span></th><th class="text-end">Crew-months<span class="ib" data-k="sf-h-crew-months"></span></th><th class="text-end">Safety Paid<span class="ib" data-k="sf-h-safety-paid"></span></th><th class="text-end">Bonus Lost<span class="ib" data-k="sf-h-bonus-lost"></span></th>
+                <th class="text-end">Lost % of Potential<span class="ib" data-k="sf-h-lost-of-potential"></span></th><th class="text-end">Incidents<span class="ib" data-k="sf-h-incidents"></span></th><th class="text-end">Crew-months with Incident<span class="ib" data-k="sf-h-crew-months-with-incident"></span></th><th class="text-end">Incident Rate<span class="ib" data-k="sf-h-incident-rate"></span></th></tr></thead>
+              <tbody id="tbl-sf-sec"></tbody><tfoot id="tbl-sf-sec-foot"></tfoot>
+            </table>
+          </div>
+          <div class="fw-semibold small mt-3 mb-1">By month <span class="ib" data-k="sf-month"></span></div>
+          <div class="table-wrap">
+            <table class="table table-sm table-bordered table-hover mb-0">
+              <thead><tr><th>Month<span class="ib" data-k="sf-h-month"></span></th><th class="text-end">Safety Paid<span class="ib" data-k="sf-h-safety-paid"></span></th><th class="text-end">Bonus Lost<span class="ib" data-k="sf-h-bonus-lost"></span></th><th class="text-end">Lost % of Potential<span class="ib" data-k="sf-h-lost-of-potential"></span></th>
+                <th class="text-end">Dressings<span class="ib" data-k="sf-h-dressings"></span></th><th class="text-end">LTIs<span class="ib" data-k="sf-h-ltis"></span></th><th class="text-end">Golden Control<span class="ib" data-k="sf-h-golden-control"></span></th><th class="text-end">Loss of Life (crews)<span class="ib" data-k="sf-h-loss-of-life-crews"></span></th><th class="text-end">Crews<span class="ib" data-k="sf-h-crews"></span></th></tr></thead>
+              <tbody id="tbl-sf-month"></tbody><tfoot id="tbl-sf-month-foot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Crew safety incidents -->
+      <div class="card shadow-sm mb-3 d-none sf-card" id="card-sf-crews">
+        <div class="card-body">
+          <div class="d-flex align-items-center flex-wrap gap-3 mb-1">
+            <div class="section-header mb-0">Crew Safety Incidents</div>
+            <div class="ms-auto d-flex align-items-center gap-2 small flex-wrap">
+              <label class="fw-semibold" for="sf-f-section">Section</label>
+              <select class="form-select form-select-sm" id="sf-f-section" style="width:auto"></select>
+              <label class="fw-semibold ms-2" for="sf-f-show">Show</label>
+              <select class="form-select form-select-sm" id="sf-f-show" style="width:auto">
+                <option value="inc">Crews with incidents</option><option value="all">All crews</option></select>
+              <label class="fw-semibold ms-2" for="sf-f-sort">Sort by</label>
+              <select class="form-select form-select-sm" id="sf-f-sort" style="width:auto">
+                <option value="inc">Most incidents</option><option value="lost">Most bonus lost</option><option value="rate">Highest incident rate</option></select>
+              <input type="search" class="form-control form-control-sm" id="sf-f-crew" placeholder="Find a crew…" style="width:160px">
+            </div>
+          </div>
+          <p class="small text-muted mb-2"><i class="bi bi-hand-index-thumb me-1"></i><b>Double-click a crew</b> to see its wage codes, its workplace types and every incident month.
+            Incidents = dressings + LTIs + Golden Control failures + loss of life, over the selected months.</p>
+          <div class="table-wrap">
+            <table class="table table-sm table-bordered table-hover mb-0" id="tbl-sf-crews">
+              <thead><tr><th>#<span class="ib" data-k="sf-h-"></span></th><th>Crew<span class="ib" data-k="sf-h-crew"></span></th><th>Section<span class="ib" data-k="sf-h-section"></span></th><th>Main Workplace Type<span class="ib" data-k="sf-h-main-workplace-type"></span></th><th class="text-end">Incidents<span class="ib" data-k="sf-incidents"></span></th>
+                <th class="text-end">Dressings<span class="ib" data-k="sf-h-dressings"></span></th><th class="text-end">LTIs<span class="ib" data-k="sf-h-ltis"></span></th><th class="text-end">Golden Control<span class="ib" data-k="sf-h-golden-control"></span></th><th class="text-end">Loss of Life<span class="ib" data-k="sf-h-loss-of-life"></span></th>
+                <th class="text-end">Months with Incident<span class="ib" data-k="sf-h-months-with-incident"></span></th><th class="text-end">Months<span class="ib" data-k="sf-h-months"></span></th><th class="text-end">Incident Rate<span class="ib" data-k="sf-h-incident-rate"></span></th>
+                <th class="text-end">Bonus Lost<span class="ib" data-k="sf-h-bonus-lost"></span></th><th>Last Incident<span class="ib" data-k="sf-h-last-incident"></span></th></tr></thead>
+              <tbody id="tbl-sf-crews-body"></tbody><tfoot id="tbl-sf-crews-foot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card shadow-sm mb-3 d-none sf-card" id="card-sf-dd">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <div class="section-header mb-0" id="sf-dd-title">Crew Drill Down</div>
+            <button class="btn btn-sm btn-outline-secondary ms-auto" id="sf-dd-close"><i class="bi bi-x-lg me-1"></i>Close</button>
+          </div>
+          <div class="row g-3 mb-3" id="sf-dd-kpis"></div>
+          <div class="row g-3">
+            <div class="col-xl-6">
+              <div class="fw-semibold small mb-1">Wage codes in the crew <span class="ib" data-k="sf-wage"></span></div>
+              <div class="table-wrap">
+                <table class="table table-sm table-bordered table-hover mb-0">
+                  <thead><tr><th>Wage Code<span class="ib" data-k="sf-h-wage-code"></span></th><th>Description<span class="ib" data-k="sf-h-description"></span></th><th class="text-end">People (avg / month)<span class="ib" data-k="sf-h-people-avg-month"></span></th><th class="text-end">Safety Paid<span class="ib" data-k="sf-h-safety-paid"></span></th><th class="text-end">Bonus Lost<span class="ib" data-k="sf-h-bonus-lost"></span></th><th class="text-end">Safety Reps<span class="ib" data-k="sf-h-safety-reps"></span></th></tr></thead>
+                  <tbody id="tbl-sf-dd-wage"></tbody><tfoot id="tbl-sf-dd-wage-foot"></tfoot>
+                </table>
+              </div>
+            </div>
+            <div class="col-xl-6">
+              <div class="fw-semibold small mb-1">Workplace types the crew worked <span class="ib" data-k="sf-wtype"></span></div>
+              <div class="table-wrap">
+                <table class="table table-sm table-bordered table-hover mb-0">
+                  <thead><tr><th>Workplace Type<span class="ib" data-k="sf-h-workplace-type"></span></th><th class="text-end">Workplaces<span class="ib" data-k="sf-h-workplaces"></span></th><th class="text-end">Months<span class="ib" data-k="sf-h-months"></span></th><th class="text-end">m²<span class="ib" data-k="sf-h-m"></span></th><th class="text-end">Months with Incident<span class="ib" data-k="sf-h-months-with-incident"></span></th></tr></thead>
+                  <tbody id="tbl-sf-dd-wtype"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="fw-semibold small mt-3 mb-1">Incidents month by month <span class="ib" data-k="sf-timeline"></span></div>
+          <div class="table-wrap">
+            <table class="table table-sm table-bordered table-hover mb-0">
+              <thead><tr><th>Month<span class="ib" data-k="sf-h-month"></span></th><th>Indicator<span class="ib" data-k="sf-h-indicator"></span></th><th>What happened<span class="ib" data-k="sf-h-what-happened"></span></th><th class="text-end">Dressings<span class="ib" data-k="sf-h-dressings"></span></th><th class="text-end">LTIs<span class="ib" data-k="sf-h-ltis"></span></th><th class="text-end">Golden Control<span class="ib" data-k="sf-h-golden-control"></span></th>
+                <th class="text-end">Loss of Life<span class="ib" data-k="sf-h-loss-of-life"></span></th><th class="text-end">Safety % Paid<span class="ib" data-k="sf-h-safety-paid"></span></th><th class="text-end">Bonus Lost<span class="ib" data-k="sf-h-bonus-lost"></span></th><th>Workplace Type<span class="ib" data-k="sf-h-workplace-type"></span></th><th>Workplaces<span class="ib" data-k="sf-h-workplaces"></span></th></tr></thead>
+              <tbody id="tbl-sf-dd-time"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Incident patterns -->
+      <div class="card shadow-sm mb-3 d-none sf-card" id="card-sf-patterns">
+        <div class="card-body">
+          <div class="section-header mb-1">Incident Patterns</div>
+          <p class="small text-muted mb-3">Where incidents happen and what they cost. A crew-month is one crew in one month; the incident rate is crew-months with at least one incident ÷ crew-months.</p>
+          <div class="row g-3 mb-3">
+            <div class="col-xl-6">
+              <div class="fw-semibold small mb-1">Incidents by month and kind <span class="ib" data-k="sf-kinds"></span></div>
+              <div class="chart-wrap" style="height:260px"><canvas id="chart-sf-kinds"></canvas></div>
+            </div>
+            <div class="col-xl-6">
+              <div class="fw-semibold small mb-1">Incident rate by workplace type <span class="ib" data-k="sf-wtype-rate"></span></div>
+              <div class="table-wrap">
+                <table class="table table-sm table-bordered table-hover mb-0">
+                  <thead><tr><th>Workplace Type<span class="ib" data-k="sf-h-workplace-type"></span></th><th class="text-end">Crew-months<span class="ib" data-k="sf-h-crew-months"></span></th><th class="text-end">With Incident<span class="ib" data-k="sf-h-with-incident"></span></th><th class="text-end">Incident Rate<span class="ib" data-k="sf-h-incident-rate"></span></th>
+                    <th class="text-end">Bonus Lost<span class="ib" data-k="sf-h-bonus-lost"></span></th><th class="text-end">Lost / Crew-month<span class="ib" data-k="sf-h-lost-crew-month"></span></th></tr></thead>
+                  <tbody id="tbl-sf-wtype"></tbody>
+                </table>
+              </div>
+              <div class="fw-semibold small mt-3 mb-1">Crews with and without a safety representative <span class="ib" data-k="sf-rep"></span></div>
+              <div class="table-wrap">
+                <table class="table table-sm table-bordered table-hover mb-0">
+                  <thead><tr><th>Safety Representative<span class="ib" data-k="sf-h-safety-representative"></span></th><th class="text-end">Crew-months<span class="ib" data-k="sf-h-crew-months"></span></th><th class="text-end">With Incident<span class="ib" data-k="sf-h-with-incident"></span></th><th class="text-end">Incident Rate<span class="ib" data-k="sf-h-incident-rate"></span></th><th class="text-end">Bonus Lost<span class="ib" data-k="sf-h-bonus-lost"></span></th></tr></thead>
+                  <tbody id="tbl-sf-rep"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-xl-7">
+              <div class="fw-semibold small mb-1">Safety bonus by wage code <span class="ib" data-k="sf-wage-all"></span></div>
+              <div class="table-wrap">
+                <table class="table table-sm table-bordered table-hover mb-0">
+                  <thead><tr><th>Wage Code<span class="ib" data-k="sf-h-wage-code"></span></th><th>Description<span class="ib" data-k="sf-h-description"></span></th><th class="text-end">Person-months<span class="ib" data-k="sf-h-person-months"></span></th><th class="text-end">Safety Paid<span class="ib" data-k="sf-h-safety-paid"></span></th><th class="text-end">Bonus Lost<span class="ib" data-k="sf-h-bonus-lost"></span></th><th class="text-end">Lost % of Potential<span class="ib" data-k="sf-h-lost-of-potential"></span></th></tr></thead>
+                  <tbody id="tbl-sf-wage"></tbody><tfoot id="tbl-sf-wage-foot"></tfoot>
+                </table>
+              </div>
+            </div>
+            <div class="col-xl-5">
+              <div class="fw-semibold small mb-1">Other effects of safety incidents <span class="ib" data-k="sf-other"></span></div>
+              <div id="sf-other"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ══ TAB 7: Bonus Policy Simulator ════════════════════════════════════ -->
     <div class="tab-pane fade pt-3" id="tab-bonus-rule">
       <div class="card shadow-sm mb-3 brs-intro-card">
@@ -1116,6 +1282,62 @@ const INFO = {
   'sim-t-ledge': ['Ledging factor', 'LEDGE RATE: a factor on the bonus when the workplace has ledge m² (REV04: ×1.25).'],
   'sim-t-diff': ['Difficulty factor on m²', 'DIFFICULTY TYPE RATE: multiplies the workplace\'s m² (pillar ×1.5, winze ×1.3 / ×1.5, shaft pillar ×1.3 / ×2, re-establishment ×3). A bigger m² means more m² per man, so the breaking bonus is looked up in a higher band: the estimate moves the m² per man of the crew\'s workplaces in proportion.'],
   'sim-t-wr': ['Wide raise factor', 'WIDE RAISE RATE: multiplies the m² of wide raise workplaces (the system uses ×3). Works like the difficulty factors on m².'],
+  'sf-h-indicator': ['Indicator', 'The safety indicator of the crew that month: D = dressing, L = lost time injury (LTI), LOL = loss of life in the section, G / GG = Golden Control failure. A number after the letter is how many (D2 = 2 dressings).'],
+  'sf-h-what-happened': ['What happened', 'The description of the indicator, as the bonus system has it.'],
+  'sf-h-crew-months': ['Crew-months', 'One crew in one month. A crew that worked 6 months counts 6 crew-months.'],
+  'sf-h-bonus-lost': ['Bonus Lost', 'The safety bonus the crew\'s people did not get because of the incident: their safety bonus below their breaking bonus. Before AWOP and the safety representative bonus.'],
+  'sf-h-share': ['Share', 'This incident type\'s share of all the safety bonus lost.'],
+  'sf-h-section': ['Section', 'The mining section.'],
+  'sf-h-safety-paid': ['Safety Paid', 'What payroll paid as safety bonus (code 71), including the safety representative bonus.'],
+  'sf-h-lost-of-potential': ['Lost % of Potential', 'Bonus lost ÷ (safety paid + bonus lost): the share of the safety bonus that could have been paid but was not.'],
+  'sf-h-incidents': ['Incidents', 'Dressings + LTIs + Golden Control failures + loss of life, counted from the crew\'s safety indicator each month (D2 = 2 dressings, L1 = 1 LTI, D1L1 = 1 + 1, G = 1 Golden Control failure, GG = 2, LOL = loss of life).'],
+  'sf-h-crew-months-with-incident': ['Crew-months with Incident', 'Crew-months in which the crew had at least one incident.'],
+  'sf-h-incident-rate': ['Incident Rate', 'Crew-months with an incident ÷ crew-months.'],
+  'sf-h-month': ['Month', 'The bonus month.'],
+  'sf-h-dressings': ['Dressings', 'Safety dressing cases (indicator D). One dressing pays 75% of the safety bonus (REV04 6.2.2).'],
+  'sf-h-ltis': ['LTIs', 'Lost time injuries (indicator L). An LTI, or two dressings, pays 50% of the safety bonus (REV04 6.2.3).'],
+  'sf-h-golden-control': ['Golden Control', 'Golden Control failures (indicator G = 1, GG = 2; recorded from July 2025). G takes 50% off the safety bonus, GG takes all of it (REV04 6.2.7, 6.2.8).'],
+  'sf-h-loss-of-life-crews': ['Loss of Life (crews)', 'Crews hit by a loss of life: a fatal injury in the section means every crew in that section loses its safety bonus for the month (REV04 6.2.4), so one event counts for each crew in the section.'],
+  'sf-h-crews': ['Crews', 'Crews (breaking, cleaning and backfill) that month.'],
+  'sf-h-': ['#', 'Rank in the list as sorted.'],
+  'sf-h-crew': ['Crew', 'The crew name (its breaking and cleaning gangs together).'],
+  'sf-h-main-workplace-type': ['Main Workplace Type', 'The workplace type with most m² for the crew over the selected months (stoping, wide raise, pillar or ledging).'],
+  'sf-h-loss-of-life': ['Loss of Life', 'A loss of life in the crew\'s section: the whole section forfeits its safety bonus for the month (REV04 6.2.4).'],
+  'sf-h-months-with-incident': ['Months with Incident', 'Months in which the crew had at least one incident.'],
+  'sf-h-months': ['Months', 'Months the crew is in the selected range.'],
+  'sf-h-last-incident': ['Last Incident', 'The most recent incident month of the crew and its indicator.'],
+  'sf-h-wage-code': ['Wage Code', 'The employees\' wage code (designation) in the crew.'],
+  'sf-h-description': ['Description', 'What the wage code is.'],
+  'sf-h-people-avg-month': ['People (avg / month)', 'Average number of people with this wage code in the crew per month.'],
+  'sf-h-safety-reps': ['Safety Reps', 'Person-months in which a person with this wage code was the crew\'s safety representative (paid +50% of their own safety bonus).'],
+  'sf-h-workplace-type': ['Workplace Type', 'The workplace type: stoping, wide raise, pillar or ledging.'],
+  'sf-h-workplaces': ['Workplaces', 'Number of different workplaces (panels) of this type the crew worked.'],
+  'sf-h-m': ['m²', 'The surveyed m² of those workplaces in the selected months.'],
+  'sf-h-with-incident': ['With Incident', 'Crew-months with at least one incident.'],
+  'sf-h-lost-crew-month': ['Lost / Crew-month', 'Bonus lost ÷ crew-months: what an average crew-month of this type loses.'],
+  'sf-h-safety-representative': ['Safety Representative', 'Whether any person in the crew was a safety representative that month.'],
+  'sf-h-person-months': ['Person-months', 'People × months: one person paid in 12 months counts 12.'],
+  'sf-k-safety-bonus-paid': ['Safety Bonus Paid', 'What payroll paid as safety bonus (code 71, including the safety representative bonus) in the selected months, and its share of the total team bonus (production + safety).'],
+  'sf-k-safety-bonus-lost': ['Safety Bonus Lost', 'The safety bonus people did not get because of safety incidents on their crew: their safety bonus below their breaking bonus. The percentage is the share of the safety bonus that could have been paid but was not.'],
+  'sf-k-incidents': ['Incidents', 'Dressings + LTIs + Golden Control failures + loss of life, from the crews\' safety indicators.'],
+  'sf-k-crew-months-with-an-incident': ['Crew-months with an Incident', 'Crew-months in which a crew had at least one incident, and their share of all crew-months.'],
+  'sf-k-crews-affected': ['Crews Affected', 'Different crews that had at least one incident, out of all crews in the selected months.'],
+  'sf-k-loss-of-life': ['Loss of Life', 'Section-months with a fatal injury. The whole section forfeits its safety bonus for that month (REV04 6.2.4).'],
+  'sf-k-months-with-an-incident': ['Months with an Incident', 'Months in which the crew had at least one incident, out of its months in the range.'],
+  'sf-k-crew-size': ['Crew Size', 'People in the crew per month (average) who were paid in the selected months.'],
+  'sf-chart': ['Safety paid and lost', 'Bars: the safety bonus payroll paid (navy) and the safety bonus lost to incidents (red) each month. Line: the number of incidents (dressings + LTIs + Golden Control failures + loss of life crews).'],
+  'sf-type': ['Bonus lost by incident type', 'The safety indicator of the crew (D = dressing, L = lost time injury, LOL = loss of life in the section, G / GG = Golden Control failure) with the bonus its members lost. A crew with two indicators shows as e.g. "L1 + G".'],
+  'sf-sec': ['By section', 'Crews of the section: safety paid, bonus lost, and how often crews had an incident (crew-months with an incident ÷ crew-months).'],
+  'sf-month': ['By month', 'Payroll safety bonus and the bonus lost, with the incidents counted from the crews\' safety indicators.'],
+  'sf-incidents': ['Incidents', 'Dressings + LTIs + Golden Control failures + loss of life, counted from the crew\'s safety indicator each month (D2 = 2 dressings, L1 = 1 LTI, D1L1 = 1 + 1, G = 1 Golden Control failure, GG = 2, LOL = loss of life).'],
+  'sf-wage': ['Wage codes in the crew', 'Who is in the crew: wage code and description, people per month, the safety bonus they were paid and lost, and how many are safety representatives.'],
+  'sf-wtype': ['Workplace types', 'The workplace types the crew mined (stoping, wide raise, pillar, ledging), how many workplaces, the m², and in how many months the crew had an incident.'],
+  'sf-timeline': ['Incidents month by month', 'Every month the crew had an incident: what the indicator was, the safety % the crew was paid, the bonus lost and the workplaces it worked.'],
+  'sf-kinds': ['Incidents by kind', 'Dressings, LTIs, Golden Control failures and crews hit by a loss of life (the whole section) each month.'],
+  'sf-wtype-rate': ['Incident rate by workplace type', 'Crew-months with an incident ÷ crew-months, by the crew\'s main workplace type (the type with most m²). Shows where incidents happen most.'],
+  'sf-rep': ['Safety representatives', 'Whether crews with a safety representative have fewer incidents. A comparison only: it does not prove cause.'],
+  'sf-wage-all': ['Safety bonus by wage code', 'Safety bonus paid and lost per wage code over all crews. Everyone in a crew shares the crew\'s incident, so the loss follows how many people a wage code has in crews with incidents.'],
+  'sf-other': ['Other effects', 'Other results of safety incidents: the top-up bonus the system forfeits, Golden Control failures and loss of life.'],
   'sim-t-design': ['Designation factors', 'TEAMLEADER FACTOR by wage code: team leader ×1.6, crew supervisor ×1.4, rock drill / winch operator ×1.2, blasting assistant ×1.1. Changing a factor changes every wage code that has it. Top-up of rock drill / winch / 004 wage codes is paid without the factor, as the system does.'],
   'set-system': ['System', 'The value in the bonus system\'s RATES table for the latest fully paid month in the selection — what iCalc calculated with.'],
   'set-policy': ['REV04', 'What the policy document MA_202507_STPTEAM_REV 04 says.'],
@@ -1420,6 +1642,7 @@ async function init() {
       if (href === '#tab-detail') { loadLazyRange(); loadLazyDetail(); loadLazyCrews(); }
       else if (href === '#tab-labour') loadLazyCrewLabour();
       else if (href === '#tab-forecast') { loadLazyForecast(); loadFct(); }
+      else if (href === '#tab-safety') loadLazySafety();
       else if (href === '#tab-bonus-rule') loadLazySim();
       Object.values(charts).forEach(c => c.resize());
     }));
@@ -1517,7 +1740,7 @@ async function applyFilters() {
 }
 
 async function refreshAll() {
-  _lazyLoaded = { range: false, detail: false, forecast: false, sim: false, crews: false, labour: false, crewlab: false };
+  _lazyLoaded = { range: false, detail: false, forecast: false, sim: false, crews: false, labour: false, crewlab: false, safety: false };
   const t0 = performance.now();
   const [kpi, trend, bonus, secRank, outcomes] = await Promise.all([
     api('/api/kpis'), api('/api/trend'), api('/api/bonus'), api('/api/sections'), api('/api/outcomes'),
@@ -1544,6 +1767,7 @@ async function refreshAll() {
   if (active === '#tab-detail') { loadLazyRange(); loadLazyDetail(); loadLazyCrews(); }
   else if (active === '#tab-labour') loadLazyCrewLabour();
   else if (active === '#tab-forecast') { loadLazyForecast(); loadFct(); }
+  else if (active === '#tab-safety') loadLazySafety();
   else if (active === '#tab-bonus-rule') loadLazySim();
 }
 
@@ -1637,6 +1861,8 @@ const SUB_TABS = {
   'tab-forecast': [['1. Production vs Target', ['#card-fct-prod']], ['2. Cost Efficiency', ['#card-fct-cost']],
                    ['3. Required to Hit Target', ['#card-fct-req']], ['4. Mid-Month Tracker', ['#card-fct-mmt']],
                    ['5. Trend Forecast', ['Bonus Forecast', 'm² Forecast', 'Forecast Table']]],
+  'tab-safety': [['1. Safety Bonus Paid and Lost', ['#card-sf-bonus']], ['2. Crew Safety Incidents', ['#card-sf-crews', '#card-sf-dd']],
+                 ['3. Incident Patterns', ['#card-sf-patterns']]],
   'tab-bonus-rule': [['1. Simulator', ['Bonus Policy Simulator', '#sim-loading', '#sim-body']],
                      ['2. Where the System Differs from the Policy', ['Where the Bonus System Differs']]],
 };
@@ -2673,6 +2899,239 @@ function mmtFill(i) {
   set('req', c.req === 'met' ? '<span class="delta-good">✓ Met</span>' : c.req == null ? '—'
       : `<span class="${c.trate && c.req <= c.trate ? 'delta-good' : 'delta-warn'}">${fmtN(c.req, 1)}</span>`);
   set('ca', fmtR(c.ca)); set('ct', fmtR(c.ct));
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Safety: bonus paid and lost to safety incidents, the crews' incidents, and incident patterns.
+//  The API gives one record per crew and month (from the breaking gang's safety indicators), plus the wage codes and
+//  workplaces of each crew; the page adds them up for the chosen sections.
+// ════════════════════════════════════════════════════════════════════════════
+let _sf = null, _sfCrew = null;
+const WTYPE_LABEL = { 'STOPING': 'Stoping', 'WIDE RAISE': 'Wide raise', 'PILLAR': 'Pillar', 'LEDGING': 'Ledging' };
+const wtLbl = t => WTYPE_LABEL[t] || t || '—';
+const sfSum = (rs, k) => rs.reduce((a, r) => a + (r[k] || 0), 0);
+const sfHas = v => v && v !== '0';
+// "L1 + G" style code for a crew-month, and its description
+const sfCode = c => [sfHas(c.ind) ? c.ind : '', sfHas(c.gc) ? c.gc : ''].filter(Boolean).join(' + ') || '—';
+const sfDescr = c => [sfHas(c.ind) ? c.descr : '', sfHas(c.gc) ? c.gc_descr : ''].filter(Boolean).join(' · ');
+const sfBadge = c => c.inc ? `<span class="badge ${c.lol ? 'bg-dark' : c.lti ? 'bg-danger' : c.gcn ? 'bg-warning text-dark' : 'bg-secondary'}">${esc(sfCode(c))}</span>` : '<span class="text-muted">—</span>';
+
+function loadLazySafety() {
+  if (!_lazyLoaded.safety) {
+    document.getElementById('sf-loading').textContent = 'Loading the safety figures for the selected months…';
+    document.getElementById('sf-loading').classList.remove('d-none');
+  }
+  return lazy('safety', '/api/safety', renderSafety, 'sf-loading');
+}
+
+function renderSafety(d) {
+  _sf = d; _sfCrew = null;
+  document.getElementById('sf-loading').classList.add('d-none');
+  document.querySelectorAll('.sf-card').forEach(el => el.classList.remove('d-none'));
+  document.getElementById('card-sf-dd').classList.add('d-none');
+  const secs = [...new Set(d.crew_months.map(c => c.section))].sort();
+  document.getElementById('sf-f-section').innerHTML = '<option value="">All sections</option>' + secs.map(s => `<option>${esc(s)}</option>`).join('');
+  ['sf-f-section', 'sf-f-show', 'sf-f-sort'].forEach(id => document.getElementById(id).onchange = sfRenderCrews);
+  document.getElementById('sf-f-crew').oninput = sfRenderCrews;
+  document.getElementById('sf-dd-close').onclick = () => { _sfCrew = null; document.getElementById('card-sf-dd').classList.add('d-none'); sfRenderCrews(); };
+  sfRenderBonus(); sfRenderCrews(); sfRenderPatterns();
+}
+
+// ── 1. Bonus paid and lost ───────────────────────────────────────────────────
+function sfRenderBonus() {
+  const d = _sf, m = d.monthly, cm = d.crew_months;
+  const paid = sfSum(m, 'paid'), lost = sfSum(m, 'lost'), pot = paid + lost;
+  const inc = sfSum(m, 'incidents'), dress = sfSum(m, 'dress'), lti = sfSum(m, 'lti'), gc = sfSum(m, 'gc');
+  const withInc = cm.filter(c => c.inc > 0);
+  const lolSections = new Set(cm.filter(c => c.lol).map(c => c.period + '|' + c.section));
+  const crewsHit = new Set(withInc.map(c => c.section + '|' + c.crew)).size, crewsAll = new Set(cm.map(c => c.section + '|' + c.crew)).size;
+  const part = m.filter(x => x.partial).map(x => pLbl(x.period));
+  const card = (lbl, val, sub, cls = '') => `<div class="col-md-6 col-xl-2"><div class="card shadow-sm h-100 sim-kpi"><div class="card-body py-2">
+    <div class="kpi-lbl">${lbl}</div><div class="kpi-val ${cls}" style="font-size:1.25rem">${val}</div><div class="small text-muted">${sub}</div></div></div></div>`;
+  document.getElementById('sf-kpis').innerHTML =
+    card('Safety Bonus Paid' + ib('sf-k-safety-bonus-paid'), fmtR0(paid), `${fmtPct(paid / ((sfSum(m, 'paid') + sfSum(m, 'paid_prod')) || 1))} of the team bonus`) +
+    card('Safety Bonus Lost' + ib('sf-k-safety-bonus-lost'), fmtR0(lost), `${fmtPct(pot ? lost / pot : null)} of what could have been paid`, lost ? 'delta-warn' : '') +
+    card('Incidents' + ib('sf-k-incidents'), fmtN(inc), `${fmtN(dress)} dressing${dress === 1 ? '' : 's'} · ${fmtN(lti)} LTI${lti === 1 ? '' : 's'} · ${fmtN(gc)} Golden Control`) +
+    card('Crew-months with an Incident' + ib('sf-k-crew-months-with-an-incident'), fmtN(withInc.length), `${fmtPct(cm.length ? withInc.length / cm.length : null)} of ${fmtN(cm.length)} crew-months`) +
+    card('Crews Affected' + ib('sf-k-crews-affected'), fmtN(crewsHit), `of ${fmtN(crewsAll)} crews`) +
+    card('Loss of Life' + ib('sf-k-loss-of-life'), fmtN(lolSections.size), lolSections.size ? 'section-months: the whole section forfeits its safety bonus' : 'section-months');
+  const note = part.length ? `<div class="alert alert-warning py-1 small mb-0 mt-2">${part.join(', ')}: payroll is still being paid, so the safety bonus paid is not complete yet.</div>` : '';
+  document.getElementById('sf-partial').innerHTML = note;
+
+  makeChart('chart-sf-month', { type: 'bar',
+    data: { labels: m.map(x => pLbl(x.period)), datasets: [
+      { label: 'Safety paid', data: m.map(x => x.paid), backgroundColor: '#1A2744', stack: 's', yAxisID: 'y' },
+      { label: 'Safety lost', data: m.map(x => x.lost), backgroundColor: '#dc3545', stack: 's', yAxisID: 'y' },
+      { type: 'line', label: 'Incidents', data: m.map(x => x.incidents), borderColor: '#D4A017', backgroundColor: '#D4A01733', yAxisID: 'y1', tension: 0, borderWidth: 2, pointRadius: 3 }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: { legend: legendBottom, tooltip: { mode: 'index', intersect: false, callbacks: { label: c => ' ' + c.dataset.label + ': ' + (c.dataset.yAxisID === 'y1' ? fmtN(c.parsed.y) : fmtR(c.parsed.y)) } } },
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: v => fmtRm(v) }, grid: { color: '#eee' } },
+                y1: { position: 'right', grid: { display: false }, ticks: { precision: 0 }, title: { display: true, text: 'Incidents' }, beginAtZero: true } } } });
+
+  // by incident type
+  const byType = {};
+  withInc.forEach(c => { const k = sfCode(c); const t = byType[k] || (byType[k] = { code: k, descr: sfDescr(c), n: 0, lost: 0 }); t.n++; t.lost += c.lost; });
+  const types = Object.values(byType).sort((a, b) => b.lost - a.lost);
+  const indirect = sfSum(m, 'lost_indirect'), crewLost = sfSum(cm, 'lost');
+  const rowsT = types.map(t => `<tr><td>${sfBadge(withInc.find(c => sfCode(c) === t.code))}</td><td class="small">${esc(t.descr)}</td>
+      <td class="text-end">${fmtN(t.n)}</td><td class="text-end fw-semibold">${fmtR0(t.lost)}</td><td class="text-end">${fmtPct(lost ? t.lost / lost : null)}</td></tr>`);
+  const other = Math.max(0, lost - sfSum(types, 'lost'));
+  document.getElementById('tbl-sf-type').innerHTML = rowsT.join('') +
+    (indirect > 0.5 ? `<tr><td><span class="badge bg-secondary">in-direct</span></td><td class="small">In-direct participants: their safety bonus follows the section average of the crews</td><td class="text-end">—</td><td class="text-end fw-semibold">${fmtR0(indirect)}</td><td class="text-end">${fmtPct(lost ? indirect / lost : null)}</td></tr>` : '') +
+    (other - indirect > 1 ? `<tr><td>—</td><td class="small">Other (crews with a reduced safety % but no incident indicator)</td><td class="text-end">—</td><td class="text-end">${fmtR0(other - indirect)}</td><td class="text-end">${fmtPct(lost ? (other - indirect) / lost : null)}</td></tr>` : '') ||
+    '<tr><td colspan="5" class="empty-state">No safety incidents in the selected months.</td></tr>';
+  document.getElementById('tbl-sf-type-foot').innerHTML = `<tr class="tr-grand-total"><td colspan="2">Total</td><td class="text-end">${fmtN(withInc.length)}</td><td class="text-end">${fmtR0(lost)}</td><td class="text-end">${lost ? '100%' : '—'}</td></tr>`;
+
+  // by section (crews)
+  const bySec = {};
+  cm.forEach(c => { const s = bySec[c.section] || (bySec[c.section] = { section: c.section, n: 0, paid: 0, lost: 0, inc: 0, hit: 0 });
+    s.n++; s.paid += c.paid; s.lost += c.lost; s.inc += c.inc; if (c.inc) s.hit++; });
+  const sl = Object.values(bySec).sort((a, b) => b.lost - a.lost);
+  document.getElementById('tbl-sf-sec').innerHTML = sl.map(s => `<tr><td class="fw-semibold">${esc(s.section)}</td><td class="text-end">${fmtN(s.n)}</td><td class="text-end">${fmtR0(s.paid)}</td>
+      <td class="text-end ${s.lost ? 'delta-warn' : ''}">${fmtR0(s.lost)}</td><td class="text-end">${fmtPct(s.paid + s.lost ? s.lost / (s.paid + s.lost) : null)}</td>
+      <td class="text-end">${fmtN(s.inc)}</td><td class="text-end">${fmtN(s.hit)}</td><td class="text-end">${fmtPct(s.n ? s.hit / s.n : null)}</td></tr>`).join('');
+  document.getElementById('tbl-sf-sec-foot').innerHTML = `<tr class="tr-grand-total"><td>Crews total</td><td class="text-end">${fmtN(cm.length)}</td><td class="text-end">${fmtR0(sfSum(cm, 'paid'))}</td>
+      <td class="text-end">${fmtR0(crewLost)}</td><td class="text-end">${fmtPct(sfSum(cm, 'paid') + crewLost ? crewLost / (sfSum(cm, 'paid') + crewLost) : null)}</td>
+      <td class="text-end">${fmtN(sfSum(cm, 'inc'))}</td><td class="text-end">${fmtN(withInc.length)}</td><td class="text-end">${fmtPct(cm.length ? withInc.length / cm.length : null)}</td></tr>
+      <tr><td colspan="8" class="small text-muted">The cards above also include the in-direct participants (${fmtR0(indirect)} lost), who are paid on the section averages.</td></tr>`;
+
+  // by month
+  document.getElementById('tbl-sf-month').innerHTML = [...m].reverse().map(x => `<tr><td class="fw-semibold">${pLbl(x.period)}${x.partial ? ' <span class="badge bg-warning text-dark">part paid</span>' : ''}</td>
+      <td class="text-end">${fmtR0(x.paid)}</td><td class="text-end ${x.lost ? 'delta-warn' : ''}">${fmtR0(x.lost)}</td><td class="text-end">${fmtPct(x.paid + x.lost ? x.lost / (x.paid + x.lost) : null)}</td>
+      <td class="text-end">${fmtN(x.dress)}</td><td class="text-end">${fmtN(x.lti)}</td><td class="text-end">${fmtN(x.gc)}</td><td class="text-end">${fmtN(x.lol)}</td><td class="text-end">${fmtN(x.crews)}</td></tr>`).join('');
+  document.getElementById('tbl-sf-month-foot').innerHTML = `<tr class="tr-grand-total"><td>Total</td><td class="text-end">${fmtR0(paid)}</td><td class="text-end">${fmtR0(lost)}</td><td class="text-end">${fmtPct(pot ? lost / pot : null)}</td>
+      <td class="text-end">${fmtN(dress)}</td><td class="text-end">${fmtN(lti)}</td><td class="text-end">${fmtN(gc)}</td><td class="text-end">${fmtN(sfSum(m, 'lol'))}</td><td class="text-end">—</td></tr>`;
+}
+
+// ── 2. Crew incidents ────────────────────────────────────────────────────────
+function sfCrewRows() {
+  const by = {};
+  _sf.crew_months.forEach(c => {
+    const k = c.section + '|' + c.crew;
+    const r = by[k] || (by[k] = { key: k, crew: c.crew, section: c.section, months: 0, hit: 0, inc: 0, dress: 0, lti: 0, gcn: 0, lol: 0, lost: 0, wt: {}, last: null });
+    r.months++; r.inc += c.inc; r.dress += c.dress; r.lti += c.lti; r.gcn += c.gcn; r.lol += c.lol; r.lost += c.lost;
+    r.wt[c.wtype] = (r.wt[c.wtype] || 0) + 1;
+    if (c.inc) { r.hit++; if (!r.last || c.period > r.last.period) r.last = c; }
+  });
+  return Object.values(by).map(r => ({ ...r, rate: r.months ? r.hit / r.months : 0,
+    wtype: Object.keys(r.wt).sort((a, b) => r.wt[b] - r.wt[a])[0] }));
+}
+function sfRenderCrews() {
+  const sec = document.getElementById('sf-f-section').value, show = document.getElementById('sf-f-show').value,
+        sort = document.getElementById('sf-f-sort').value, q = document.getElementById('sf-f-crew').value.trim().toLowerCase();
+  let list = sfCrewRows().filter(r => (!sec || r.section === sec) && (show === 'all' || r.inc > 0) && (!q || r.crew.toLowerCase().includes(q)));
+  const key = { inc: r => [r.inc, r.lost], lost: r => [r.lost, r.inc], rate: r => [r.rate, r.inc] }[sort];
+  list.sort((a, b) => { const x = key(a), y = key(b); return (y[0] - x[0]) || (y[1] - x[1]) || a.crew.localeCompare(b.crew); });
+  const mx = Math.max(1, ...list.map(r => r.inc));
+  document.getElementById('tbl-sf-crews-body').innerHTML = list.length ? list.map((r, i) => `<tr style="cursor:pointer" class="${r.key === _sfCrew ? 'table-warning' : ''}" data-key="${esc(r.key)}" title="Double-click for the crew detail">
+      <td>${i + 1}</td><td class="fw-semibold">${esc(r.crew)}</td><td>${esc(r.section)}</td><td>${esc(wtLbl(r.wtype))}</td>
+      <td class="text-end fw-bold" style="background:linear-gradient(90deg,#f8d7da ${r.inc / mx * 100}%,transparent ${r.inc / mx * 100}%)">${fmtN(r.inc)}</td>
+      <td class="text-end">${fmtN(r.dress)}</td><td class="text-end">${fmtN(r.lti)}</td><td class="text-end">${fmtN(r.gcn)}</td><td class="text-end">${fmtN(r.lol)}</td>
+      <td class="text-end">${fmtN(r.hit)}</td><td class="text-end">${fmtN(r.months)}</td><td class="text-end">${fmtPct(r.rate)}</td>
+      <td class="text-end ${r.lost ? 'delta-warn' : ''}">${fmtR0(r.lost)}</td>
+      <td>${r.last ? `${pLbl(r.last.period)} ${sfBadge(r.last)}` : '—'}</td></tr>`).join('')
+    : '<tr><td colspan="14" class="empty-state">No crews match.</td></tr>';
+  const T = k => sfSum(list, k);
+  document.getElementById('tbl-sf-crews-foot').innerHTML = list.length ? `<tr class="tr-grand-total"><td></td><td>Total (${fmtN(list.length)} crews)</td><td></td><td></td>
+      <td class="text-end">${fmtN(T('inc'))}</td><td class="text-end">${fmtN(T('dress'))}</td><td class="text-end">${fmtN(T('lti'))}</td><td class="text-end">${fmtN(T('gcn'))}</td><td class="text-end">${fmtN(T('lol'))}</td>
+      <td class="text-end">${fmtN(T('hit'))}</td><td class="text-end">${fmtN(T('months'))}</td><td class="text-end">${fmtPct(T('months') ? T('hit') / T('months') : null)}</td>
+      <td class="text-end">${fmtR0(T('lost'))}</td><td></td></tr>` : '';
+  document.querySelectorAll('#tbl-sf-crews-body tr[data-key]').forEach(tr => tr.addEventListener('dblclick', () => {
+    _sfCrew = tr.dataset.key; sfRenderCrews(); sfRenderDD();
+    document.getElementById('card-sf-dd').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  if (_sfCrew) sfRenderDD();
+}
+
+function sfRenderDD() {
+  const card = document.getElementById('card-sf-dd');
+  if (!_sfCrew) { card.classList.add('d-none'); return; }
+  const [sec, ...rest] = _sfCrew.split('|'), crew = rest.join('|');
+  const is = r => r.section === sec && r.crew === crew;
+  const cm = _sf.crew_months.filter(is), wage = _sf.wage.filter(is), wps = _sf.workplaces.filter(is);
+  card.classList.remove('d-none');
+  document.getElementById('sf-dd-title').textContent = `Crew Drill Down — ${crew} (${sec})`;
+  const hit = cm.filter(c => c.inc > 0), months = new Set(cm.map(c => c.period)).size || 1;
+  const k = (lbl, val, sub, cls = '') => `<div class="col-md-6 col-xl-3"><div class="card shadow-sm h-100 sim-kpi"><div class="card-body py-2">
+    <div class="kpi-lbl">${lbl}</div><div class="kpi-val ${cls}" style="font-size:1.2rem">${val}</div><div class="small text-muted">${sub}</div></div></div></div>`;
+  document.getElementById('sf-dd-kpis').innerHTML =
+    k('Incidents' + ib('sf-k-incidents'), fmtN(sfSum(cm, 'inc')), `${fmtN(sfSum(cm, 'dress'))} dressings · ${fmtN(sfSum(cm, 'lti'))} LTIs · ${fmtN(sfSum(cm, 'gcn'))} Golden Control · ${fmtN(sfSum(cm, 'lol'))} loss of life`) +
+    k('Months with an Incident' + ib('sf-k-months-with-an-incident'), `${fmtN(hit.length)} of ${fmtN(cm.length)}`, fmtPct(cm.length ? hit.length / cm.length : null) + ' of the months') +
+    k('Safety Bonus Lost' + ib('sf-k-safety-bonus-lost'), fmtR0(sfSum(cm, 'lost')), `${fmtR0(sfSum(cm, 'paid'))} safety bonus paid`, sfSum(cm, 'lost') ? 'delta-warn' : '') +
+    k('Crew Size' + ib('sf-k-crew-size'), fmtN(sfSum(cm, 'people') / cm.length || 0, 1), 'people per month (average)');
+
+  // wage codes
+  const byWc = {};
+  wage.forEach(w => { const r = byWc[w.wc] || (byWc[w.wc] = { wc: w.wc, descr: w.descr, n: 0, paid: 0, lost: 0, reps: 0 }); r.n += w.n; r.paid += w.paid; r.lost += w.lost; r.reps += w.reps; });
+  const wcs = Object.values(byWc).sort((a, b) => b.n - a.n);
+  document.getElementById('tbl-sf-dd-wage').innerHTML = wcs.map(w => `<tr><td class="fw-semibold">${esc(w.wc || '—')}</td><td>${esc(w.descr)}</td>
+      <td class="text-end">${fmtN(w.n / months, 1)}</td><td class="text-end">${fmtR0(w.paid)}</td><td class="text-end ${w.lost ? 'delta-warn' : ''}">${fmtR0(w.lost)}</td><td class="text-end">${fmtN(w.reps)}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="empty-state">No people recorded.</td></tr>';
+  document.getElementById('tbl-sf-dd-wage-foot').innerHTML = wcs.length ? `<tr class="tr-grand-total"><td colspan="2">Total</td><td class="text-end">${fmtN(sfSum(wcs, 'n') / months, 1)}</td>
+      <td class="text-end">${fmtR0(sfSum(wcs, 'paid'))}</td><td class="text-end">${fmtR0(sfSum(wcs, 'lost'))}</td><td class="text-end">${fmtN(sfSum(wcs, 'reps'))}</td></tr>` : '';
+
+  // workplace types
+  const byT = {};
+  wps.forEach(w => { const r = byT[w.wtype] || (byT[w.wtype] = { t: w.wtype, wps: new Set(), per: new Set(), hit: new Set(), m2: 0 });
+    r.wps.add(w.workplace); r.per.add(w.period); r.m2 += w.m2; if (w.hit) r.hit.add(w.period); });
+  const wts = Object.values(byT).sort((a, b) => b.m2 - a.m2);
+  const names = {}; wps.forEach(w => { names[w.workplace] = w.name || names[w.workplace] || ''; });
+  document.getElementById('tbl-sf-dd-wtype').innerHTML = wts.map(r => `<tr><td class="fw-semibold">${esc(wtLbl(r.t))}</td><td class="text-end">${fmtN(r.wps.size)}</td>
+      <td class="text-end">${fmtN(r.per.size)}</td><td class="text-end">${fmtN(r.m2)}</td><td class="text-end ${r.hit.size ? 'delta-warn' : ''}">${fmtN(r.hit.size)}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="empty-state">No workplaces recorded.</td></tr>';
+
+  // timeline
+  const wpsAt = p => [...new Map(wps.filter(w => w.period === p).map(w => [w.workplace, w])).values()];
+  document.getElementById('tbl-sf-dd-time').innerHTML = hit.length ? [...hit].sort((a, b) => b.period.localeCompare(a.period)).map(c => `<tr>
+      <td class="fw-semibold">${pLbl(c.period)}</td><td>${sfBadge(c)}</td><td class="small">${esc(sfDescr(c))}</td><td class="text-end">${fmtN(c.dress)}</td><td class="text-end">${fmtN(c.lti)}</td>
+      <td class="text-end">${fmtN(c.gcn)}</td><td class="text-end">${fmtN(c.lol)}</td><td class="text-end">${c.pct == null ? '—' : fmtPct(c.pct, 0)}</td>
+      <td class="text-end delta-warn">${fmtR0(c.lost)}</td><td>${esc(wtLbl(c.wtype))}</td>
+      <td class="small">${wpsAt(c.period).map(w => esc(w.workplace) + (w.name ? ' <span class="text-muted">' + esc(w.name) + '</span>' : '')).join('<br>') || '—'}</td></tr>`).join('')
+    : '<tr><td colspan="11" class="empty-state">No incidents for this crew in the selected months.</td></tr>';
+  initInfo();
+}
+
+// ── 3. Patterns ──────────────────────────────────────────────────────────────
+function sfRenderPatterns() {
+  const d = _sf, cm = d.crew_months, m = d.monthly;
+  makeChart('chart-sf-kinds', { type: 'bar',
+    data: { labels: m.map(x => pLbl(x.period)), datasets: [
+      { label: 'Dressings', data: m.map(x => x.dress), backgroundColor: '#6c757d' },
+      { label: 'LTIs', data: m.map(x => x.lti), backgroundColor: '#dc3545' },
+      { label: 'Golden Control', data: m.map(x => x.gc), backgroundColor: '#D4A017' },
+      { label: 'Loss of life (crews)', data: m.map(x => x.lol), backgroundColor: '#212529' }] },
+    options: { responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: { legend: legendBottom, tooltip: { mode: 'index', intersect: false } },
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { precision: 0 }, grid: { color: '#eee' }, beginAtZero: true } } } });
+
+  const group = (key, label) => {
+    const by = {};
+    cm.forEach(c => { const k = key(c); const r = by[k] || (by[k] = { k, label: label(k), n: 0, hit: 0, lost: 0 }); r.n++; if (c.inc) r.hit++; r.lost += c.lost; });
+    return Object.values(by);
+  };
+  const rowOf = r => `<td class="text-end">${fmtN(r.n)}</td><td class="text-end">${fmtN(r.hit)}</td><td class="text-end fw-bold">${fmtPct(r.n ? r.hit / r.n : null)}</td><td class="text-end">${fmtR0(r.lost)}</td>`;
+  document.getElementById('tbl-sf-wtype').innerHTML = group(c => c.wtype, wtLbl).sort((a, b) => b.n - a.n).map(r =>
+    `<tr><td class="fw-semibold">${esc(r.label)}</td>${rowOf(r)}<td class="text-end">${fmtR0(r.n ? r.lost / r.n : null)}</td></tr>`).join('');
+  document.getElementById('tbl-sf-rep').innerHTML = group(c => c.rep ? 'Y' : 'N', k => k === 'Y' ? 'Crew has a safety representative' : 'No safety representative').sort((a, b) => b.k.localeCompare(a.k)).map(r =>
+    `<tr><td class="fw-semibold">${esc(r.label)}</td>${rowOf(r)}</tr>`).join('');
+
+  const byWc = {};
+  d.wage.forEach(w => { const r = byWc[w.wc] || (byWc[w.wc] = { wc: w.wc, descr: w.descr, n: 0, paid: 0, lost: 0 }); r.n += w.n; r.paid += w.paid; r.lost += w.lost; });
+  const wcs = Object.values(byWc).sort((a, b) => b.lost - a.lost);
+  document.getElementById('tbl-sf-wage').innerHTML = wcs.map(r => `<tr><td class="fw-semibold">${esc(r.wc || '—')}</td><td>${esc(r.descr)}</td><td class="text-end">${fmtN(r.n)}</td>
+      <td class="text-end">${fmtR0(r.paid)}</td><td class="text-end ${r.lost ? 'delta-warn' : ''}">${fmtR0(r.lost)}</td><td class="text-end">${fmtPct(r.paid + r.lost ? r.lost / (r.paid + r.lost) : null)}</td></tr>`).join('');
+  document.getElementById('tbl-sf-wage-foot').innerHTML = `<tr class="tr-grand-total"><td colspan="2">Total</td><td class="text-end">${fmtN(sfSum(wcs, 'n'))}</td><td class="text-end">${fmtR0(sfSum(wcs, 'paid'))}</td>
+      <td class="text-end">${fmtR0(sfSum(wcs, 'lost'))}</td><td class="text-end">${fmtPct(sfSum(wcs, 'paid') + sfSum(wcs, 'lost') ? sfSum(wcs, 'lost') / (sfSum(wcs, 'paid') + sfSum(wcs, 'lost')) : null)}</td></tr>`;
+
+  const tl = cm.filter(c => c.topup_lost), gcCrews = cm.filter(c => c.gcn).length, withInc = cm.filter(c => c.inc);
+  const lolSec = [...new Set(cm.filter(c => c.lol).map(c => c.period + '|' + c.section))].map(x => { const [p, s] = x.split('|'); return `${s} (${pLbl(p)})`; });
+  const biggest = [...withInc].sort((a, b) => b.lost - a.lost)[0];
+  const item = (ok, title, body) => `<div class="disc-item ${ok ? '' : 'disc-ok'}"><div class="disc-title">${ok === null ? 'ℹ' : ok ? '⚠' : '✓'} ${title}</div><div class="disc-body">${body}</div></div>`;
+  document.getElementById('sf-other').innerHTML =
+    item(tl.length > 0, 'Top-up forfeited because of a safety indicator', `${fmtN(tl.length)} crew-months got no top-up bonus because the crew had a safety indicator (the system forfeits the top-up for any indicator; REV04 6.1.4 b says only an LTI).`) +
+    item(gcCrews > 0, 'Golden Control failures', `${fmtN(gcCrews)} crew-months had a Golden Control failure (G −50%, GG −100% of the safety bonus). Golden Control indicators started with REV04 (July 2025).`) +
+    item(lolSec.length > 0, 'Loss of life', lolSec.length ? `The whole section forfeits its safety bonus: ${esc(lolSec.join(', '))}.` : 'No loss of life in the selected months.') +
+    (biggest ? item(null, 'Costliest incident', `${esc(biggest.crew)} (${esc(biggest.section)}), ${pLbl(biggest.period)}: ${esc(sfCode(biggest))}, ${fmtR0(biggest.lost)} of safety bonus lost.`) : '');
 }
 
 // ── Recalculation model (pure functions: no DOM) ─────────────────────────────────────────────
