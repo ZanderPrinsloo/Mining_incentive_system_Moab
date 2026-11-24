@@ -90,11 +90,33 @@ _cache = {}
 _cache_lock = threading.Lock()
 
 
+_refreshing = set()
+
+
 def _cached(key, fn, ttl=None):
+    """Value of fn(), kept for ttl seconds. Once it is older than that the old value is still returned straight
+    away and refreshed in the background, so no click waits on a slow query every few minutes."""
     now = time.time()
     with _cache_lock:
         hit = _cache.get(key)
         if hit and (ttl is None or now - hit[0] < ttl):
+            return hit[1]
+        if hit:                                   # stale: serve it, refresh once in the background
+            if key not in _refreshing:
+                _refreshing.add(key)
+
+                def refresh():
+                    try:
+                        value = fn()
+                        with _cache_lock:
+                            _cache[key] = (time.time(), value)
+                    except Exception:
+                        with _cache_lock:
+                            _cache[key] = (time.time(), hit[1])   # keep the old value, retry after the next ttl
+                    finally:
+                        with _cache_lock:
+                            _refreshing.discard(key)
+                threading.Thread(target=refresh, daemon=True).start()
             return hit[1]
     value = fn()
     with _cache_lock:
@@ -997,19 +1019,34 @@ def _shifts_load(ps):
     """One pass over BONUSSHIFTS for the months ps: per section / gang / employee shifts worked, effective,
     AWOP (system columns) and the days coded as sick leave or other lost shifts."""
     days = sorted((c for c in _cols("BONUSSHIFTS") if re.fullmatch(r"DAY\d+", c)), key=lambda c: int(c[3:]))
-    vals = ", ".join(f"({d})" for d in days)
-    cs = "COLLATE Latin1_General_CS_AS"
-    known = SICK_CODES + OFF_CODES + WORK_CODES + AWOP_CODES
+    sick_set, known = set(SICK_CODES), set(SICK_CODES + OFF_CODES + WORK_CODES + AWOP_CODES)
     out = {q: {} for q in ps}
+    # The day codes are counted here, not in SQL: a case-sensitive CROSS APPLY over every day column took ~3 s a month.
+    agg = {}
     for r in rows(f"""
         SELECT RTRIM(PERIOD) AS p, RTRIM(SECTION) AS section, UPPER(RTRIM(GANG)) AS gang, RTRIM(EMPLOYEE_NO) AS emp,
-               MAX(TRY_CAST(SHIFTS_WORKED AS float)) AS worked, MAX(TRY_CAST(AWOP_SHIFTS AS float)) AS awop,
-               MAX(TRY_CAST(EFF_SHIFTS AS float)) AS eff,
-               SUM(CASE WHEN RTRIM(v.c) {cs} IN ({_sql_list(SICK_CODES)}) THEN 1 ELSE 0 END) AS sick,
-               SUM(CASE WHEN v.c IS NOT NULL AND RTRIM(v.c) {cs} NOT IN ({_sql_list(known)}) THEN 1 ELSE 0 END) AS other
-        FROM BONUSSHIFTS b CROSS APPLY (VALUES {vals}) v(c)
-        WHERE RTRIM(PERIOD) IN ({_sql_list(ps)})
-        GROUP BY RTRIM(PERIOD), RTRIM(SECTION), UPPER(RTRIM(GANG)), RTRIM(EMPLOYEE_NO)"""):
+               TRY_CAST(SHIFTS_WORKED AS float) AS worked, TRY_CAST(AWOP_SHIFTS AS float) AS awop,
+               TRY_CAST(EFF_SHIFTS AS float) AS eff, {", ".join(days)}
+        FROM BONUSSHIFTS
+        WHERE PERIOD IN ({_sql_list(ps)})"""):
+        k = (r["p"], r["section"], r["gang"], r["emp"])
+        g = agg.get(k)
+        if g is None:
+            g = agg[k] = {"p": r["p"], "section": r["section"], "gang": r["gang"], "emp": r["emp"],
+                          "worked": None, "awop": None, "eff": None, "sick": 0, "other": 0}
+        for c in ("worked", "awop", "eff"):          # MAX per group, NULLs ignored
+            if r[c] is not None and (g[c] is None or r[c] > g[c]):
+                g[c] = r[c]
+        for d in days:
+            v = r[d]
+            if v is None:
+                continue
+            v = v.rstrip()
+            if v in sick_set:
+                g["sick"] += 1
+            if v not in known:
+                g["other"] += 1
+    for r in agg.values():
         o = out[r.pop("p")]
         o[(r["section"], r["gang"], r["emp"])] = r
         best = o.get((None, r["gang"], r["emp"]))     # any section: most shifts worked, then the first section
