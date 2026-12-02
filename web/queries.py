@@ -2005,3 +2005,113 @@ def forecast(f, horizon=6):
                        for k, m in models.items()}
     result["fit_periods"] = len(fit)
     return result
+
+
+def gang_compare(f):
+    """Gang Analysis -> Compare Gangs and Crew Ranking: one record per breaking crew and month ("crews"), per crew x
+    month x gang type x wage code ("labour") and per crew x month x workplace ("workplaces"). The page picks the
+    crews and adds the months up. A crew = its BREAKNET gang plus its CLEANNET gang (as in Labour Analysis);
+    backfill crews are left out (policy 6.1.2.3). A crew name used in two sections gets the section added.
+
+    m2 / adj_m2 / crew_lab: the breaking gang's crew m² (survey), bonus m² (× the workplace adjustment rate) and crew
+    labour (crew shifts ÷ month shifts); adj_m2 ÷ crew_lab is the m² per man the breaking rate is looked up on.
+    brk_ok: the breaking rate was above 0 (the crew reached the entry level).
+    brk ... pen, safb, saf_rep: the crew's people's bonus parts from the calculation (system). safb = safety bonus
+    before AWOP and the representative bonus; sweep_lost = sweepings bonus below the breaking bonus.
+    paid_prod / paid_saf: payroll. Shifts from the shift register (worked, AWOP, sick, other)."""
+    lab = crew_labour(f)
+    out = {}
+    for c in lab["crews"]:
+        out[(c["period"], c["section"], c["crew"])] = {
+            "period": c["period"], "section": c["section"], "crew": c["crew"], "labour": c["lab_t"],
+            "lab_b": c["lab_b"], "lab_c": c["lab_c"], "people": 0, "people_b": 0, "people_c": 0,
+            "worked": 0.0, "avail": 0.0, "awop": 0.0, "sick": 0.0, "paid_prod": 0.0, "paid_saf": 0.0}
+    labour_rows = []
+    for r in lab["people"]:
+        o = out.get((r["period"], r["section"], r["crew"]))
+        if not o:
+            continue
+        o["people"] += r["employees"]
+        o["people_b" if r["gang_type"] == BREAKING else "people_c"] += r["employees"]
+        o["worked"] += r["worked"]
+        o["avail"] += r["avail"]
+        o["awop"] += r["awop_shifts"]
+        o["sick"] += r["sick"]
+        o["paid_prod"] += r["production"]
+        o["paid_saf"] += r["safety"]
+        labour_rows.append({"period": r["period"], "section": r["section"], "crew": r["crew"],
+                            "gtype": "Breaking" if r["gang_type"] == BREAKING else "Cleaning",
+                            "wc": r["wagecode"], "descr": r["descr"], "n": r["employees"],
+                            "shifts": round(r["worked"], 1), "paid": round(r["production"] + r["safety"], 2)})
+    parts = ("brk", "sweep", "fa", "topup", "awop_r", "pen", "prod", "safb", "saf", "saf_rep", "sweep_lost")
+    wps = []
+    for p in f.periods:
+        facts = period_facts(p)
+        wp_name = {(w["section"], w["workplace"]): w.get("name") or "" for w in facts["workplaces"]}
+        gwp = defaultdict(list)
+        for w in facts["gang_workplaces"]:
+            gwp[w["gang"]].append(w)
+        crew_of = {}
+        for g in facts["gangs"]:
+            k = (p, g["section"], g["crew"])
+            if k not in out or g["gang_type"] not in (BREAKING, CLEANING):
+                continue
+            crew_of[g["gang"]] = k
+            o = out[k]
+            if g["gang_type"] == CLEANING:
+                o.setdefault("clean", set()).add(g["gang"])
+                continue
+            if "m2" in o:
+                continue
+            ind = g["safety_ind"] if g["safety_ind"] not in ("", None) else "0"
+            dress, lti, lol, gcn = _incident_counts(ind, g["gc_ind"] or "")
+            o.update(gang=g["gang"], m2=g["crew_m2"] or 0.0, adj_m2=g["adj_m2"] or 0.0,
+                     crew_lab=(g["crew_shifts"] or 0) / g["month_shifts"] if g["month_shifts"] else 0.0,
+                     brk_ok=(g["break_rate"] or 0) > 0, dress=dress, lti=lti, lol=lol, gcn=gcn, ind=ind,
+                     **{x: 0.0 for x in parts})
+            seen = set()
+            for w in gwp.get(g["gang"], []):
+                if w["workplace"] in seen:
+                    continue
+                seen.add(w["workplace"])
+                wps.append({"period": p, "section": g["section"], "crew": g["crew"], "workplace": w["workplace"],
+                            "name": w.get("name") or wp_name.get((g["section"], w["workplace"]), ""),
+                            "wtype": (w["rate_type"] or "STOPING").upper(),
+                            "pre": round(w["m2"] or 0.0, 1), "adj": round(w["adj_m2"] or 0.0, 1)})
+        for x in facts["people"]:
+            k = crew_of.get(x["gang"])
+            if k is None or "m2" not in out[k]:
+                continue
+            o, b = out[k], x["breaking"] or 0.0
+            o["brk"] += b
+            o["sweep"] += x["sweepings"] or 0.0
+            o["fa"] += x["face_advance"] or 0.0
+            o["topup"] += x["topup"] or 0.0
+            o["awop_r"] += (x["awop_prod"] or 0) + (x["awop_fa"] or 0) + (x["awop_topup"] or 0)
+            o["prod"] += x["production"] or 0.0
+            o["pen"] += x["penalty"] or 0.0
+            o["safb"] += x["safety_base"] or 0.0
+            o["saf"] += x["safety"] or 0.0
+            o["saf_rep"] += x["safety_rep"] or 0.0
+            o["sweep_lost"] += max(0.0, b - (x["sweepings"] or 0.0))
+    rows = [o for o in out.values() if "m2" in o]
+    # a crew name used in more than one section: add the section so every crew is one line
+    secs = defaultdict(set)
+    for o in rows:
+        secs[o["crew"]].add(o["section"])
+    label = {(s, c): (c if len(ss) == 1 else f"{c} ({s})") for c, ss in secs.items() for s in ss}
+    for o in rows:
+        o["clean_gang"] = ", ".join(sorted(o.pop("clean", ())))
+        o["crew"] = label[(o["section"], o["crew"])]
+    for r in labour_rows + wps:
+        r["crew"] = label.get((r["section"], r["crew"]), r["crew"])
+    rnd = lambda d: {k: (round(v, 3) if isinstance(v, float) else v) for k, v in d.items()}
+    rows = sorted((rnd(o) for o in rows), key=lambda r: (r["period"], r["section"], r["crew"]))
+    keep = {(r["period"], r["crew"]) for r in rows}
+    return {"crews": rows, "labour": [r for r in labour_rows if (r["period"], r["crew"]) in keep],
+            "workplaces": [w for w in wps if (w["period"], w["crew"]) in keep],
+            "periods": list(f.periods), "period_labels": {p: _plabel(p) for p in f.periods}}
+
+
+def _plabel(p):
+    return ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")[int(p[4:]) - 1] + "-" + p[2:4]

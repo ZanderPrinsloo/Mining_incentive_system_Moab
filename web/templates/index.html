@@ -743,6 +743,128 @@
                 <th class="text-end">Total Bonus<span class="ib" data-k="cr-bonus"></span></th><th class="text-end">R/m²<span class="ib" data-k="cr-rsqm"></span></th></tr></thead><tbody id="tbl-crew-top-body"><tr><td colspan="8" class="empty-state">Loading…</td></tr></tbody></table></div>
         </div>
       </div>
+      <!-- Compare Gangs (Gang Analysis → 5) -->
+      <div id="cg-wrap">
+      <div class="card shadow-sm mb-3">
+        <div class="card-body py-2">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <label class="small fw-semibold mb-0" for="cg-section">Section:</label>
+            <select id="cg-section" class="form-select form-select-sm" style="width:auto"><option value="ALL">Whole mine</option></select>
+            <span class="ib" data-k="cg-section"></span>
+            <label class="small fw-semibold mb-0 ms-2" for="cg-crew">Add crew:</label>
+            <input id="cg-crew" class="form-control form-control-sm" style="width:220px" list="dl-cg-crew" placeholder="Type a crew name…" autocomplete="off">
+            <datalist id="dl-cg-crew"></datalist>
+            <button class="btn btn-sm btn-primary" id="cg-add"><i class="bi bi-plus-lg me-1"></i>Add</button>
+            <button class="btn btn-sm btn-outline-secondary" id="cg-top"><i class="bi bi-trophy me-1"></i>Top 5 by m²</button>
+            <span class="ib" data-k="cg-top"></span>
+            <button class="btn btn-sm btn-outline-secondary" id="cg-clear"><i class="bi bi-x-lg me-1"></i>Clear</button>
+            <span class="ib" data-k="cg-pick"></span>
+            <span class="small text-muted ms-auto" id="cg-note"></span>
+          </div>
+          <div class="d-flex flex-wrap gap-2 mt-2" id="cg-chips"></div>
+        </div>
+      </div>
+      <div id="cg-empty" class="empty-state mb-3 d-none">Open this sub-tab to load.</div>
+      <div id="cg-body">
+        <div class="card shadow-sm mb-3"><div class="card-body">
+          <div class="section-header mb-2">Side by Side <span class="ib" data-k="cg-side"></span></div>
+          <p class="small text-muted mb-2">Totals over the selected months. The best value in each row is green.</p>
+          <div class="table-wrap" style="max-height:none"><table class="table table-sm table-bordered table-hover mb-0">
+            <thead id="cg-side-head"></thead><tbody id="cg-side"></tbody></table></div>
+        </div></div>
+
+        <div class="card shadow-sm mb-3"><div class="card-body">
+          <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+            <div class="section-header mb-0">Month by Month <span class="ib" data-k="cg-chart"></span></div>
+            <select id="cg-metric" class="form-select form-select-sm ms-auto" style="width:auto">
+              <option value="m2">m² (survey)</option><option value="adj_m2">Bonus m² (adjusted)</option><option value="team">Team bonus (system)</option>
+              <option value="paid">Bonus paid</option><option value="m2man">m² / man</option>
+              <option value="labour">Labour</option><option value="people">People</option>
+            </select>
+            <span class="ib" data-k="cg-metric"></span>
+          </div>
+          <div class="chart-wrap" style="height:320px"><canvas id="chart-cg"></canvas></div>
+        </div></div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-xl-7"><div class="card shadow-sm h-100"><div class="card-body">
+            <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+              <div class="section-header mb-0">Type of Labour <span class="ib" data-k="cg-lab"></span></div>
+              <select id="cg-lab-show" class="form-select form-select-sm ms-auto" style="width:auto">
+                <option value="n">People per month</option><option value="shifts">Shifts worked</option><option value="paid">Bonus paid</option>
+              </select>
+              <span class="ib" data-k="cg-lab-show"></span>
+            </div>
+            <div class="table-wrap" style="max-height:520px"><table class="table table-sm table-bordered table-hover mb-0">
+              <thead id="cg-lab-head"></thead><tbody id="cg-lab"></tbody><tfoot id="cg-lab-foot"></tfoot></table></div>
+          </div></div></div>
+          <div class="col-xl-5"><div class="card shadow-sm h-100"><div class="card-body">
+            <div class="section-header mb-2">m² by Workplace Type <span class="ib" data-k="cg-wtype"></span></div>
+            <div class="table-wrap"><table class="table table-sm table-bordered table-hover mb-0">
+              <thead id="cg-wt-head"></thead><tbody id="cg-wt"></tbody><tfoot id="cg-wt-foot"></tfoot></table></div>
+          </div></div></div>
+        </div>
+
+        <div class="card shadow-sm mb-3"><div class="card-body">
+          <div class="section-header mb-2">Workplaces <span class="ib" data-k="cg-wps"></span></div>
+          <div class="table-wrap" style="max-height:520px"><table class="table table-sm table-bordered table-hover mb-0">
+            <thead><tr><th>Crew<span class="ib" data-k="cg-h-crew"></span></th><th>Workplace<span class="ib" data-k="cg-h-wp"></span></th>
+              <th>Name<span class="ib" data-k="cg-h-name"></span></th><th>Type<span class="ib" data-k="cg-h-type"></span></th>
+              <th class="text-end">Months<span class="ib" data-k="cg-h-months"></span></th><th>Months Worked<span class="ib" data-k="cg-h-mlist"></span></th>
+              <th class="text-end">m²<span class="ib" data-k="cg-h-pre"></span></th><th class="text-end">Bonus m²<span class="ib" data-k="cg-h-adj"></span></th></tr></thead>
+            <tbody id="cg-wps"></tbody></table></div>
+        </div></div>
+      </div>
+      </div><!-- /#cg-wrap -->
+      <!-- Crew Ranking (Gang Analysis → 6) -->
+      <div class="card shadow-sm mb-3" id="card-rk-points"><div class="card-body">
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+          <div class="section-header mb-0">Points per Parameter <span class="ib" data-k="rk-points"></span></div>
+          <div class="ms-auto d-flex gap-2">
+            <button class="btn btn-sm btn-outline-secondary" id="rk-reset"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset to defaults</button>
+            <button class="btn btn-sm btn-outline-secondary" id="rk-zero"><i class="bi bi-eraser me-1"></i>Set all to 0</button>
+            <span class="ib" data-k="rk-buttons"></span>
+          </div>
+        </div>
+        <p class="small text-muted mb-2">Give each parameter points. A crew earns <b>its percentage × the points</b>: 100% production × 5 = 5 points, 50% safety × 4 = 2 points.
+          Use negative points for things that should count against a crew (sweeping penalty, AWOP, LTIs). Set 0 to leave a parameter out.</p>
+        <div class="row g-3" id="rk-weights"></div>
+        <div class="d-flex align-items-center flex-wrap gap-2 mt-3 pt-2 border-top small">
+          <label class="fw-semibold" for="rk-section">Section:</label>
+          <select id="rk-section" class="form-select form-select-sm" style="width:auto"><option value="ALL">Whole mine</option></select>
+          <span class="ib" data-k="rk-section"></span>
+          <label class="fw-semibold ms-2" for="rk-min">Worked at least</label>
+          <input id="rk-min" type="number" min="1" step="1" class="form-control form-control-sm" style="width:70px">
+          <span>month(s)</span>
+          <span class="ib" data-k="rk-min"></span>
+          <label class="fw-semibold ms-2" for="rk-scale">Percentages:</label>
+          <select id="rk-scale" class="form-select form-select-sm" style="width:auto">
+            <option value="best">Against the best crew (value ÷ best)</option>
+            <option value="range">Worst crew = 0%, best crew = 100%</option>
+          </select>
+          <span class="ib" data-k="rk-scale"></span>
+          <label class="fw-semibold ms-2" for="rk-show">Show:</label>
+          <select id="rk-show" class="form-select form-select-sm" style="width:auto">
+            <option value="15">Top 15</option><option value="30">Top 30</option><option value="0">All crews</option>
+          </select>
+          <span class="ib" data-k="rk-show"></span>
+          <span class="text-muted ms-auto" id="rk-note"></span>
+        </div>
+      </div></div>
+
+      <div class="card shadow-sm mb-3" id="card-rk-chart"><div class="card-body">
+        <div class="section-header mb-2">Points Make-up <span class="ib" data-k="rk-chart"></span></div>
+        <div class="chart-wrap" id="rk-chart-wrap" style="height:420px"><canvas id="chart-rk"></canvas></div>
+      </div></div>
+
+      <div class="card shadow-sm mb-3" id="card-rk-table"><div class="card-body">
+        <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+          <div class="section-header mb-0">Crew Ranking <span class="ib" data-k="rk-table"></span></div>
+          <span class="small text-muted"><i class="bi bi-hand-index-thumb me-1"></i>Double-click a crew to open it in Compare Gangs</span>
+        </div>
+        <div class="table-wrap" style="max-height:640px"><table class="table table-sm table-bordered table-hover mb-0">
+          <thead id="rk-head"></thead><tbody id="rk-body"><tr><td class="empty-state">Open this sub-tab to load.</td></tr></tbody></table></div>
+      </div></div>
     </div>
 
     <!-- ══ TAB 5: R per m² ══════════════════════════════════════════════════ -->
@@ -1639,7 +1761,9 @@ async function init() {
   document.querySelectorAll('#mainTabs a[data-bs-toggle="tab"]').forEach(a =>
     a.addEventListener('shown.bs.tab', e => {
       const href = e.target.getAttribute('href');
-      if (href === '#tab-detail') { loadLazyRange(); loadLazyDetail(); loadLazyCrews(); }
+      if (href === '#tab-detail') { loadLazyRange(); loadLazyDetail(); loadLazyCrews();
+    if (document.getElementById('tab-detail-sub4')?.classList.contains('active')) loadLazyCompare();
+    if (document.getElementById('tab-detail-sub5')?.classList.contains('active')) loadLazyRank(); }
       else if (href === '#tab-labour') loadLazyCrewLabour();
       else if (href === '#tab-forecast') { loadLazyForecast(); loadFct(); }
       else if (href === '#tab-safety') loadLazySafety();
@@ -1647,6 +1771,8 @@ async function init() {
       Object.values(charts).forEach(c => c.resize());
     }));
   buildSubTabs();
+  document.querySelector('[data-bs-target="#tab-detail-sub4"]')?.addEventListener('shown.bs.tab', loadLazyCompare);
+  document.querySelector('[data-bs-target="#tab-detail-sub5"]')?.addEventListener('shown.bs.tab', loadLazyRank);
   document.querySelectorAll('.sub-tabs [data-bs-toggle="pill"]').forEach(b =>
     b.addEventListener('shown.bs.tab', () => Object.values(charts).forEach(c => c.resize())));
   ['bonus-filter-prod', 'bonus-filter-safety'].forEach(id =>
@@ -1740,7 +1866,7 @@ async function applyFilters() {
 }
 
 async function refreshAll() {
-  _lazyLoaded = { range: false, detail: false, forecast: false, sim: false, crews: false, labour: false, crewlab: false, safety: false };
+  _lazyLoaded = { range: false, detail: false, forecast: false, sim: false, crews: false, labour: false, crewlab: false, safety: false, compare: false, rank: false };
   const t0 = performance.now();
   const [kpi, trend, bonus, secRank, outcomes] = await Promise.all([
     api('/api/kpis'), api('/api/trend'), api('/api/bonus'), api('/api/sections'), api('/api/outcomes'),
@@ -1764,7 +1890,9 @@ async function refreshAll() {
   document.getElementById('tbl-range-combined-body').innerHTML = '<tr><td class="empty-state">Open the m² Range tab to load.</td></tr>';
   document.getElementById('card-gang-prod-detail').classList.add('d-none');
   const active = document.querySelector('#mainTabs .nav-link.active')?.getAttribute('href');
-  if (active === '#tab-detail') { loadLazyRange(); loadLazyDetail(); loadLazyCrews(); }
+  if (active === '#tab-detail') { loadLazyRange(); loadLazyDetail(); loadLazyCrews();
+    if (document.getElementById('tab-detail-sub4')?.classList.contains('active')) loadLazyCompare();
+    if (document.getElementById('tab-detail-sub5')?.classList.contains('active')) loadLazyRank(); }
   else if (active === '#tab-labour') loadLazyCrewLabour();
   else if (active === '#tab-forecast') { loadLazyForecast(); loadFct(); }
   else if (active === '#tab-safety') loadLazySafety();
@@ -1855,7 +1983,8 @@ const SUB_TABS = {
                 ['5. Bonus by Parameter', ['Who Earned What']]],
   'tab-detail': [['1. Gang m² Range', ['Gang Count by m² Range', 'Count of Gangs per Period', 'Bonus by m² Range']],
                  ['2. Gang Detail', ['Gang Detail']], ['3. Workplace Detail', ['#card-gang-prod-detail', '.wp-hint']],
-                 ['4. Crew Performance', ['#card-crew-top']]],
+                 ['4. Crew Performance', ['#card-crew-top']], ['5. Compare Gangs', ['#cg-wrap']],
+                 ['6. Crew Ranking', ['#card-rk-points', '#card-rk-chart', '#card-rk-table']]],
   'tab-labour': [['1. Crew Labour', ['#card-crew-labour']], ['2. Crew Drill Down', ['#card-crew-dd', '.wp-hint']],
                  ['3. Best vs Worst Crews', ['#card-crew-drivers']]],
   'tab-forecast': [['1. Production vs Target', ['#card-fct-prod']], ['2. Cost Efficiency', ['#card-fct-cost']],
@@ -1906,6 +2035,546 @@ function showSubTab(paneId, i) {
   const btn = document.querySelector(`[data-bs-target="#${paneId}-sub${i}"]`);
   if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
 }
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Gang Analysis — Compare Gangs (lazy, per pill)
+// ════════════════════════════════════════════════════════════════════════════
+let _cg = null, _cgPick = [];
+const CG_MAX = 8;
+const CG_COLORS = ['#1565C0', '#E65100', '#2E7D32', '#AD1457', '#4527A0', '#00838F', '#6D4C41', '#C62828'];
+
+Object.assign(INFO, {
+  'cg-pick': ['Picking crews', 'A crew is a breaking gang (BREAKNET) plus its cleaning gang (CLEANNET), named as in the bonus system. Type a crew name or pick it from the list, then Add. Up to 8 crews. The months are the ones chosen at the top of the page.'],
+  'cg-side': ['Side by Side', 'Every figure is added up over the selected months in which the crew worked. Production and bonus come from the bonus calculation (PARTICIPANTSEARN, GANGLINKEARN, PRODUCTIONEARN); paid amounts come from payroll; shifts from the shift register (BONUSSHIFTS).'],
+  'cg-chart': ['Month by Month', 'The chosen figure for each crew per month. A gap means the crew did not work in that month.'],
+  'cg-lab': ['Type of Labour', 'The wage codes in each crew\'s breaking and cleaning gangs. People per month = head count ÷ months worked; Shifts worked and Bonus paid are totals over the months.'],
+  'cg-wtype': ['m² by Workplace Type', 'Bonus m² of the workplaces the breaking gang worked, by workplace type (stoping, wide raise, pillar, ledging), with its share of the crew\'s bonus m².'],
+  'cg-section': ['Section', 'Limits the crews you can pick from (the list and Top 5) to one section. Crews already picked stay.'],
+  'cg-top': ['Top 5 by m²', 'Replaces the picked crews with the 5 crews with the most m² in the selected months (in the chosen section).'],
+  'cg-metric': ['Figure to chart', 'm² = the crew\'s surveyed m². Bonus m² = m² × the workplace adjustment rate. Team bonus = production + safety bonus in the bonus calculation. Bonus paid = payroll production + safety. m² / man = bonus m² ÷ crew labour. Labour = breaking + cleaning gang labour. People = people paid in the breaking + cleaning gang.'],
+  'cg-lab-show': ['What the cells show', 'People per month = head count with that wage code ÷ the crew\'s months worked. Shifts worked = shift register, added over the months. Bonus paid = payroll production + safety, added over the months.'],
+  'cg-h-gang': ['Gang', 'Breaking = the breaking gang (BREAKNET); Cleaning = the crew\'s cleaning gang (CLEANNET).'],
+  'cg-h-wc': ['Wage Code', 'The wage code (designation) of the people.'],
+  'cg-h-descr': ['Description', 'What the wage code is.'],
+  'cg-h-wtype': ['Workplace Type', 'The workplace rate type of the workplaces the breaking gang worked (stoping, wide raise, pillar, ledging).'],
+  'cg-h-wtcell': ['Crew columns', 'Bonus m² of that workplace type, with its share of the crew\'s bonus m² in brackets.'],
+  'cg-h-labcell': ['Crew columns', 'The figure chosen in the dropdown for each crew. — means the crew had nobody with that wage code.'],
+  'cg-h-crew': ['Crew', 'The crew name. A name used in two sections has the section added.'],
+  'cg-h-wp': ['Workplace', 'The workplace code.'],
+  'cg-h-name': ['Name', 'The workplace description.'],
+  'cg-h-type': ['Type', 'The workplace rate type (stoping, wide raise, pillar, ledging).'],
+  'cg-h-months': ['Months', 'How many of the selected months the crew worked this workplace.'],
+  'cg-h-mlist': ['Months Worked', 'The months the crew worked this workplace.'],
+  'cg-h-pre': ['m²', 'The surveyed m² of the workplace added over those months, before the adjustment rate.'],
+  'cg-h-adj': ['Bonus m²', 'm² × the workplace adjustment rate (wide raise, pillar, ledging), added over those months.'],
+  'cg-wps': ['Workplaces', 'Every workplace the crew\'s breaking gang worked in the selected months. m² = surveyed m²; Bonus m² = m² × the workplace adjustment rate.'],
+});
+
+const CG_METRICS = [
+  { g: 'Production' },
+  { k: 'months', l: 'Months worked', f: v => fmtN(v), best: 'max', i: 'Months in the selection in which the crew had a breaking gang.' },
+  { k: 'm2', l: 'Total m²', f: v => fmtN(v), best: 'max', i: 'The crew\'s surveyed m² (breaking gang), added over the months.' },
+  { k: 'adj', l: 'Bonus m² (adjusted)', f: v => fmtN(v), best: 'max', i: 'm² × the workplace adjustment rate (wide raise, pillar, ledging), added over the months.' },
+  { k: 'm2m', l: 'Avg m² per month', f: v => fmtN(v, 1), best: 'max', i: 'Total m² ÷ months worked.' },
+  { k: 'm2man', l: 'm² / Man', f: v => fmtN(v, 1), best: 'max', i: 'Bonus m² ÷ crew labour (crew shifts ÷ the month\'s shifts): the figure the breaking bonus rate is looked up on. Below 9.5 a month earns no breaking bonus (current rates).' },
+  { k: 'entry', l: 'Months above entry level', f: v => fmtN(v), best: 'max', i: 'Months in which the crew\'s m² per man reached the first paying breaking band.' },
+  { k: 'm2shift', l: 'm² per shift worked', f: v => fmtN(v, 2), best: 'max', i: 'Total m² ÷ shifts worked by the crew\'s people (shift register).' },
+  { k: 'wpn', l: 'Workplaces', f: v => fmtN(v), best: null, i: 'Number of different workplaces the breaking gang worked.' },
+  { k: 'mtype', l: 'Main workplace type', f: v => esc(v || '—'), best: null, i: 'The workplace type with the most bonus m².' },
+  { g: 'Bonus (bonus system)' },
+  { k: 'brk', l: 'Breaking bonus', f: fmtR0, best: 'max', i: 'The breaking bonus of the crew\'s people (rate from the m² per man band × tl / designation rate × shifts).' },
+  { k: 'sweep', l: 'Sweepings bonus', f: fmtR0, best: 'max', i: 'The sweepings bonus: the breaking bonus × the sweeping factor (0 when the sweepings were not done).' },
+  { k: 'fa', l: 'Face advance bonus', f: fmtR0, best: 'max', i: 'The face advance bonus of the crew\'s people (FACE ADVANCE BONUS rates per workplace type).' },
+  { k: 'topup', l: 'Top-up bonus', f: fmtR0, best: 'max', i: 'The top-up bonus (PERFORMANCE RATE tables).' },
+  { k: 'awop_r', l: 'AWOP penalty', f: fmtR0, best: 'max', i: 'AWOP penalty on the production parts (negative).' },
+  { k: 'pen', l: 'Penalty form', f: fmtR0, best: 'max', i: 'Penalty form deductions (negative).' },
+  { k: 'prod', l: 'Production bonus', f: fmtR0, best: 'max', i: 'Breaking + sweepings + face advance + top-up + AWOP penalty + penalty form.', b: true },
+  { k: 'saf', l: 'Safety bonus', f: fmtR0, best: 'max', i: 'The safety bonus: 100% of the breaking bonus when there is no incident (REV04 6.2), plus the safety representative bonus, less its AWOP penalty.' },
+  { k: 'team', l: 'Team bonus', f: fmtR0, best: 'max', i: 'Production bonus + safety bonus.', b: true },
+  { k: 'rsqm', l: 'Bonus R / m²', f: v => fmtR(v), best: 'min', i: 'Team bonus ÷ m². Lower = cheaper m².' },
+  { k: 'rman', l: 'Bonus per man per month', f: fmtR0, best: 'max', i: 'Team bonus ÷ total labour: what one labour unit earned per month on average.' },
+  { g: 'Paid (payroll)' },
+  { k: 'paid_prod', l: 'Production bonus paid', f: fmtR0, best: null, i: 'Payroll KA (stope team), 52 (face advance) and HM (top-up) paid to the crew\'s people.' },
+  { k: 'paid_saf', l: 'Safety bonus paid', f: fmtR0, best: null, i: 'Payroll code 71 (safety, including the safety representative bonus).' },
+  { k: 'paid', l: 'Total bonus paid', f: fmtR0, best: null, i: 'Production + safety bonus paid.', b: true },
+  { k: 'paidp', l: 'Paid per person per month', f: fmtR0, best: 'max', i: 'Total bonus paid ÷ (people × months).' },
+  { g: 'Labour' },
+  { k: 'labour', l: 'Avg labour', f: v => fmtN(v, 1), best: null, i: 'Breaking + cleaning gang labour (effective shifts ÷ the month\'s shifts), averaged over the months.' },
+  { k: 'lb', l: '…breaking gang labour', f: v => fmtN(v, 1), best: null, i: 'Average labour of the breaking gang.' },
+  { k: 'lc', l: '…cleaning gang labour', f: v => fmtN(v, 1), best: null, i: 'Average labour of the cleaning gang.' },
+  { k: 'people', l: 'Avg people', f: v => fmtN(v, 1), best: null, i: 'People paid in the breaking + cleaning gang, averaged over the months.' },
+  { k: 'pb', l: '…in the breaking gang', f: v => fmtN(v, 1), best: null, i: 'Average people in the breaking gang.' },
+  { k: 'pc', l: '…in the cleaning gang', f: v => fmtN(v, 1), best: null, i: 'Average people in the cleaning gang.' },
+  { k: 'worked', l: 'Shifts worked', f: v => fmtN(v), best: null, i: 'Shifts worked by all the crew\'s people (shift register), added over the months.' },
+  { k: 'att', l: 'Attendance', f: v => fmtPct(v, 1), best: 'max', i: 'Shifts worked ÷ the shifts the people could have worked (worked + AWOP + sick + other lost shifts).' },
+  { k: 'awop', l: 'AWOP shifts', f: v => fmtN(v), best: 'min', i: 'AWOP shifts of the crew\'s people, added over the months.' },
+  { k: 'sick', l: 'Sick leave shifts', f: v => fmtN(v), best: 'min', i: 'Shifts coded as sick leave in the shift register.' },
+  { g: 'Safety' },
+  { k: 'dress', l: 'Dressings', f: v => fmtN(v), best: 'min', i: 'Dressing cases on the breaking gang (indicator D).' },
+  { k: 'lti', l: 'LTIs', f: v => fmtN(v), best: 'min', i: 'Lost time injuries on the breaking gang (indicator L).' },
+  { k: 'lol', l: 'Loss of life', f: v => fmtN(v), best: 'min', i: 'Months with a loss of life in the crew\'s section (indicator LOL).' },
+  { k: 'gc', l: 'Golden Control failures', f: v => fmtN(v), best: 'min', i: 'Golden Control failures (G = 1, GG = 2; from July 2025).' },
+  { k: 'slost', l: 'Safety bonus lost', f: fmtR0, best: 'min', i: 'The safety bonus the crew\'s people did not get because of incidents: their safety bonus below their breaking bonus.' },
+];
+CG_METRICS.forEach(m => { if (m.k) INFO['cg-m-' + m.k] = [m.l, m.i]; });
+
+let _cgP = { key: null, p: null };
+function cgFetch() {      // one request per filter selection, shared by Compare Gangs and Crew Ranking
+  const key = JSON.stringify(params());
+  if (_cgP.key !== key) {
+    const p = api('/api/gang-compare');
+    _cgP = { key, p };
+    p.catch(() => { if (_cgP.p === p) _cgP = { key: null, p: null }; });
+  }
+  return _cgP.p;
+}
+
+async function loadLazyCompare() {
+  if (_lazyLoaded.compare) return;
+  _lazyLoaded.compare = true;
+  showLoading();
+  try {
+    _cg = await cgFetch();
+    cgBuildFilters();
+    const have = new Set(_cg.crews.map(r => r.crew));
+    _cgPick = _cgPick.filter(c => have.has(c));
+    if (!_cgPick.length) cgTop(3);
+    renderCompare();
+  } catch (e) {
+    _lazyLoaded.compare = false;
+    const el = document.getElementById('cg-empty');
+    el.classList.remove('d-none');
+    el.innerHTML = `<span class="text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Failed to load — ${esc(e.message.slice(0, 300))}</span>`;
+    document.getElementById('cg-body').classList.add('d-none');
+  } finally { hideLoading(); }
+}
+
+function cgCrewList() {
+  const sec = document.getElementById('cg-section').value, by = {};
+  _cg.crews.forEach(r => {
+    if (sec !== 'ALL' && r.section !== sec) return;
+    const c = by[r.crew] || (by[r.crew] = { crew: r.crew, section: r.section, m2: 0, months: 0 });
+    c.m2 += r.m2; c.months += 1;
+  });
+  return Object.values(by).sort((a, b) => b.m2 - a.m2);
+}
+
+function cgTop(n) {
+  const add = cgCrewList().map(c => c.crew).filter(c => !_cgPick.includes(c));
+  _cgPick = _cgPick.concat(add).slice(0, n);
+}
+
+function cgBuildFilters() {
+  const sel = document.getElementById('cg-section'), cur = sel.value;
+  sel.querySelectorAll('option:not([value="ALL"])').forEach(o => o.remove());
+  [...new Set(_cg.crews.map(r => r.section))].sort().forEach(s => sel.appendChild(new Option(s, s)));
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  else if (state.section && state.section !== 'ALL' && [...sel.options].some(o => o.value === state.section)) sel.value = state.section;
+  cgFillDatalist();
+  if (sel.dataset.wired) return;
+  sel.dataset.wired = '1';
+  sel.addEventListener('change', cgFillDatalist);
+  const inp = document.getElementById('cg-crew');
+  const add = () => {
+    const typed = inp.value.trim().toUpperCase();
+    if (!typed) return;
+    const v = [...new Set(_cg.crews.map(r => r.crew))].find(c => c.toUpperCase() === typed);   // crew names are mixed case
+    if (!v) { inp.classList.add('is-invalid'); return; }
+    inp.classList.remove('is-invalid'); inp.value = '';
+    if (!_cgPick.includes(v)) {
+      if (_cgPick.length >= CG_MAX) { alert(`You can compare up to ${CG_MAX} crews.`); return; }
+      _cgPick.push(v);
+    }
+    renderCompare();
+  };
+  document.getElementById('cg-add').onclick = add;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  inp.addEventListener('input', () => {
+    inp.classList.remove('is-invalid');
+    if ([...document.getElementById('dl-cg-crew').options].some(o => o.value === inp.value)) add();
+  });
+  document.getElementById('cg-top').onclick = () => { _cgPick = []; cgTop(5); renderCompare(); };
+  document.getElementById('cg-clear').onclick = () => { _cgPick = []; renderCompare(); };
+  document.getElementById('cg-metric').onchange = cgChart;
+  document.getElementById('cg-lab-show').onchange = cgLabour;
+}
+
+function cgFillDatalist() {
+  document.getElementById('dl-cg-crew').innerHTML = cgCrewList()
+    .map(c => `<option value="${esc(c.crew)}">${esc(c.section)} · ${fmtN(c.m2)} m² · ${c.months} month${c.months === 1 ? '' : 's'}</option>`).join('');
+}
+
+function cgAgg(crew) {
+  const cm = _cg.crews.filter(r => r.crew === crew), n = cm.length;
+  const S = k => sfSum(cm, k), m2 = S('m2'), adj = S('adj_m2'), clab = S('crew_lab'), lab = S('labour'), worked = S('worked'), people = S('people');
+  const team = S('prod') + S('saf'), paid = S('paid_prod') + S('paid_saf'), avail = S('avail');
+  const wps = _cg.workplaces.filter(w => w.crew === crew), types = {};
+  wps.forEach(w => types[w.wtype] = (types[w.wtype] || 0) + w.adj);
+  const mtype = Object.keys(types).sort((a, b) => types[b] - types[a])[0];
+  return {
+    crew, section: cm[0] ? cm[0].section : '', clean: [...new Set(cm.flatMap(r => (r.clean_gang || '').split(', ')).filter(Boolean))].join(', '),
+    months: n, m2, adj, m2m: n ? m2 / n : null, m2man: clab ? adj / clab : null, entry: cm.filter(r => r.brk_ok).length,
+    m2shift: worked ? m2 / worked : null, wpn: new Set(wps.map(w => w.workplace)).size, mtype,
+    brk: S('brk'), sweep: S('sweep'), fa: S('fa'), topup: S('topup'), awop_r: S('awop_r'), pen: S('pen'), prod: S('prod'), saf: S('saf'),
+    team, rsqm: m2 ? team / m2 : null, rman: lab ? team / lab : null,
+    paid_prod: S('paid_prod'), paid_saf: S('paid_saf'), paid, paidp: people ? paid / people : null,
+    labour: n ? lab / n : null, lb: n ? S('lab_b') / n : null, lc: n ? S('lab_c') / n : null,
+    people: n ? people / n : null, pb: n ? S('people_b') / n : null, pc: n ? S('people_c') / n : null,
+    worked, att: avail ? worked / avail : null, awop: S('awop'), sick: S('sick'),
+    dress: S('dress'), lti: S('lti'), lol: cm.filter(r => r.lol).length, gc: S('gcn'), slost: Math.max(0, S('brk') - S('safb')),
+  };
+}
+
+const cgDot = i => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${CG_COLORS[i % CG_COLORS.length]};margin-right:5px"></span>`;
+const cgHead = (first) => `<tr>${first}${_cgPick.map((c, i) => `<th class="text-end text-nowrap">${cgDot(i)}${esc(c)}</th>`).join('')}</tr>`;
+
+function renderCompare() {
+  if (!_cg) return;
+  document.getElementById('cg-chips').innerHTML = _cgPick.map((c, i) =>
+    `<span class="badge rounded-pill text-bg-light border d-inline-flex align-items-center" style="font-size:.8rem">${cgDot(i)}${esc(c)}
+       <button type="button" class="btn-close ms-2" style="font-size:.55rem" data-crew="${esc(c)}" aria-label="Remove"></button></span>`).join('');
+  document.querySelectorAll('#cg-chips .btn-close').forEach(b => b.onclick = () => { _cgPick = _cgPick.filter(c => c !== b.dataset.crew); renderCompare(); });
+  const lbls = Object.values(_cg.period_labels);
+  document.getElementById('cg-note').textContent = lbls.length ? `${lbls[0]} – ${lbls[lbls.length - 1]} · ${_cgPick.length} of ${CG_MAX} crews` : '';
+  const none = _cgPick.length === 0;
+  document.getElementById('cg-empty').classList.toggle('d-none', !none);
+  if (none) document.getElementById('cg-empty').textContent = 'Pick crews above to compare them.';
+  document.getElementById('cg-body').classList.toggle('d-none', none);
+  if (!none) { cgSide(); cgChart(); cgLabour(); cgWtype(); cgWps(); }
+  initInfo(document.getElementById('cg-wrap'));
+}
+
+function cgSide() {
+  const A = _cgPick.map(cgAgg);
+  document.getElementById('cg-side-head').innerHTML = cgHead(`<th>Crew${ib('cg-h-crew')}</th>`)
+    + `<tr class="small text-muted"><th class="fw-normal">Section · cleaning gang</th>${A.map(a => `<th class="fw-normal text-end">${esc(a.section)}${a.clean ? ' · ' + esc(a.clean) : ''}</th>`).join('')}</tr>`;
+  document.getElementById('cg-side').innerHTML = CG_METRICS.map(m => {
+    if (m.g) return `<tr class="table-light"><td colspan="${A.length + 1}" class="fw-semibold small text-uppercase text-muted">${m.g}</td></tr>`;
+    const vals = A.map(a => a[m.k]);
+    const nums = vals.filter(v => typeof v === 'number' && isFinite(v));
+    const best = (m.best && A.length > 1 && nums.length > 1 && new Set(nums).size > 1)
+      ? (m.best === 'max' ? Math.max(...nums) : Math.min(...nums)) : null;
+    return `<tr class="${m.b ? 'fw-semibold' : ''}"><td class="text-nowrap">${m.l}${ib('cg-m-' + m.k)}</td>${vals.map(v =>
+      `<td class="text-end ${best != null && v === best ? 'table-success fw-semibold' : ''}">${v == null ? '—' : m.f(v)}</td>`).join('')}</tr>`;
+  }).join('');
+}
+
+function cgChart() {
+  const metric = document.getElementById('cg-metric').value;
+  const periods = Object.keys(_cg.period_labels).sort();
+  const val = r => {
+    if (!r) return null;
+    if (metric === 'm2man') return r.crew_lab ? r.adj_m2 / r.crew_lab : null;
+    if (metric === 'team') return r.prod + r.saf;
+    if (metric === 'paid') return r.paid_prod + r.paid_saf;
+    return r[metric];
+  };
+  const rand = ['team', 'paid'].includes(metric);
+  makeChart('chart-cg', {
+    type: 'line',
+    data: {
+      labels: periods.map(p => _cg.period_labels[p]),
+      datasets: _cgPick.map((c, i) => {
+        const by = {}; _cg.crews.filter(r => r.crew === c).forEach(r => by[r.period] = r);
+        return { label: c, data: periods.map(p => val(by[p])), borderColor: CG_COLORS[i % CG_COLORS.length],
+                 backgroundColor: CG_COLORS[i % CG_COLORS.length], tension: .25, pointRadius: 3, spanGaps: false };
+      }),
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y == null ? '—' : rand ? fmtR0(ctx.parsed.y) : fmtN(ctx.parsed.y, metric === 'm2man' ? 1 : 0)}` } } },
+      scales: { y: { beginAtZero: true, grid: { color: '#eee' }, ticks: { callback: v => rand ? fmtRm(v) : fmtN(v) } }, x: { grid: { display: false } } },
+    },
+  });
+}
+
+function cgLabour() {
+  const show = document.getElementById('cg-lab-show').value;
+  const months = {}; _cgPick.forEach(c => months[c] = _cg.crews.filter(r => r.crew === c).length || 1);
+  const rows = {};
+  _cg.labour.forEach(r => {
+    if (!_cgPick.includes(r.crew)) return;
+    const k = r.gtype + '|' + r.wc;
+    const x = rows[k] || (rows[k] = { gtype: r.gtype, wc: r.wc, descr: r.descr, v: {} });
+    x.v[r.crew] = (x.v[r.crew] || 0) + r[show];
+    if (r.descr && !x.descr) x.descr = r.descr;
+  });
+  const per = (x, c) => x.v[c] == null ? null : show === 'n' ? x.v[c] / months[c] : x.v[c];
+  const list = Object.values(rows).sort((a, b) => a.gtype.localeCompare(b.gtype)
+    || _cgPick.reduce((t, c) => t + (per(b, c) || 0), 0) - _cgPick.reduce((t, c) => t + (per(a, c) || 0), 0));
+  const f = v => v == null ? '<span class="text-muted">—</span>' : show === 'paid' ? fmtR0(v) : fmtN(v, show === 'n' ? 1 : 0);
+  document.getElementById('cg-lab-head').innerHTML = cgHead(`<th>Gang${ib('cg-h-gang')}</th><th>Wage Code${ib('cg-h-wc')}</th><th>Description${ib('cg-h-descr')} ${ib('cg-h-labcell')}</th>`);
+  document.getElementById('cg-lab').innerHTML = list.length ? list.map(x =>
+    `<tr><td>${x.gtype}</td><td>${esc(x.wc)}</td><td>${esc(x.descr)}</td>${_cgPick.map(c => `<td class="text-end">${f(per(x, c))}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="${_cgPick.length + 3}" class="empty-state">No payroll rows for these crews.</td></tr>`;
+  document.getElementById('cg-lab-foot').innerHTML = `<tr class="tr-grand-total"><td colspan="3">Total</td>${_cgPick.map(c =>
+    `<td class="text-end">${f(list.reduce((t, x) => t + (per(x, c) || 0), 0))}</td>`).join('')}</tr>`;
+  initInfo(document.getElementById('cg-wrap'));
+}
+
+function cgWtype() {
+  const m = {}, tot = {};
+  _cg.workplaces.forEach(w => {
+    if (!_cgPick.includes(w.crew)) return;
+    (m[w.wtype] || (m[w.wtype] = {}))[w.crew] = (m[w.wtype][w.crew] || 0) + w.adj;
+    tot[w.crew] = (tot[w.crew] || 0) + w.adj;
+  });
+  const types = Object.keys(m).sort((a, b) => _cgPick.reduce((t, c) => t + (m[b][c] || 0), 0) - _cgPick.reduce((t, c) => t + (m[a][c] || 0), 0));
+  document.getElementById('cg-wt-head').innerHTML = cgHead(`<th>Workplace Type${ib('cg-h-wtype')} ${ib('cg-h-wtcell')}</th>`);
+  document.getElementById('cg-wt').innerHTML = types.length ? types.map(t => `<tr><td>${esc(t)}</td>${_cgPick.map(c => {
+    const v = m[t][c];
+    return `<td class="text-end">${v ? `${fmtN(v)} <span class="text-muted small">(${fmtPct(tot[c] ? v / tot[c] : null, 0)})</span>` : '<span class="text-muted">—</span>'}</td>`;
+  }).join('')}</tr>`).join('') : `<tr><td colspan="${_cgPick.length + 1}" class="empty-state">No workplaces.</td></tr>`;
+  document.getElementById('cg-wt-foot').innerHTML = `<tr class="tr-grand-total"><td>Total bonus m²</td>${_cgPick.map(c => `<td class="text-end">${fmtN(tot[c] || 0)}</td>`).join('')}</tr>`;
+}
+
+function cgWps() {
+  const by = {};
+  _cg.workplaces.forEach(w => {
+    if (!_cgPick.includes(w.crew)) return;
+    const k = w.crew + '|' + w.workplace;
+    const x = by[k] || (by[k] = { crew: w.crew, workplace: w.workplace, name: w.name, wtype: w.wtype, months: [], pre: 0, adj: 0 });
+    x.months.push(w.period); x.pre += w.pre; x.adj += w.adj;
+    if (w.name && !x.name) x.name = w.name;
+  });
+  const list = Object.values(by).sort((a, b) => _cgPick.indexOf(a.crew) - _cgPick.indexOf(b.crew) || b.adj - a.adj);
+  document.getElementById('cg-wps').innerHTML = list.length ? list.map(x => {
+    const i = _cgPick.indexOf(x.crew);
+    return `<tr><td class="fw-semibold text-nowrap">${cgDot(i)}${esc(x.crew)}</td><td>${esc(x.workplace)}</td><td>${esc(x.name)}</td><td>${esc(x.wtype)}</td>
+      <td class="text-end">${x.months.length}</td><td class="small">${x.months.sort().map(p => _cg.period_labels[p] || p).join(', ')}</td>
+      <td class="text-end">${fmtN(x.pre)}</td><td class="text-end">${fmtN(x.adj)}</td></tr>`;
+  }).join('') : '<tr><td colspan="8" class="empty-state">No workplaces.</td></tr>';
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+//  Gang Analysis — Crew Ranking (weighted points, lazy, per pill)
+// ════════════════════════════════════════════════════════════════════════════
+// kind: nat = already a percentage; hi = more is better (vs the best crew); lo = less is better
+// (best crew = 100%); bad = an amount of something bad (worst crew = 100%; give it negative points).
+const RK_PARAMS = [
+  { g: 'Production', k: 'm2man', l: 'm² per man', kind: 'hi', w: 5, f: v => fmtN(v, 1),
+    i: 'Bonus m² (survey m² × the workplace adjustment rate) ÷ crew labour (crew shifts ÷ the month\'s shifts) over the months: the figure the breaking bonus rate is looked up on (REV04 6.1). 100% = the best crew.' },
+  { g: 'Production', k: 'm2', l: 'Total m²', kind: 'hi', w: 2, f: v => fmtN(v),
+    i: 'The crew\'s surveyed m² (before the adjustment rate) added over the months. 100% = the best crew.' },
+  { g: 'Production', k: 'm2m', l: 'Avg m² per month', kind: 'hi', w: 0, f: v => fmtN(v, 1),
+    i: 'Total m² ÷ months worked, so crews that worked fewer months are not punished. 100% = the best crew.' },
+  { g: 'Production', k: 'entry', l: 'Months above entry level', kind: 'nat', w: 2, f: v => fmtPct(v, 0),
+    i: 'Share of the crew\'s months in which its m² per man reached the first paying band of the STOPE TEAM BREAKING BONUS rate table (9.5 m² per man in the current rates), the months that earn a breaking bonus. Already a percentage.' },
+  { g: 'Production', k: 'm2shift', l: 'm² per shift worked', kind: 'hi', w: 0, f: v => fmtN(v, 2),
+    i: 'Total m² ÷ shifts worked by the crew\'s people (shift register BONUSSHIFTS). 100% = the best crew.' },
+  { g: 'Safety', k: 'clean', l: 'Incident-free months', kind: 'nat', w: 4, f: v => fmtPct(v, 0),
+    i: 'Share of the crew\'s months with no dressing, LTI, loss of life or Golden Control failure on the breaking gang. Already a percentage.' },
+  { g: 'Safety', k: 'safach', l: 'Safety bonus achieved', kind: 'nat', w: 0, f: v => fmtPct(v, 0),
+    i: 'Safety bonus the system gave (before AWOP and the safety representative bonus) ÷ the breaking bonus, which is what a clean month earns (100% of the breaking bonus, REV04 6.2). 0% to 100%. n/a when the crew earned no breaking bonus.' },
+  { g: 'Safety', k: 'lti', l: 'LTIs', kind: 'bad', w: 0, f: v => fmtN(v),
+    i: 'Number of lost time injuries (safety indicator L). The crew with the most = 100%. Give it negative points.' },
+  { g: 'Safety', k: 'lol', l: 'Loss of life', kind: 'bad', w: 0, f: v => fmtN(v),
+    i: 'Number of months with a loss of life in the crew\'s section (indicator LOL). The crew with the most = 100%. Give it negative points.' },
+  { g: 'Safety', k: 'gc', l: 'Golden Control failures', kind: 'bad', w: 0, f: v => fmtN(v),
+    i: 'Golden Control failures (G = 1, GG = 2; recorded from July 2025). The crew with the most = 100%. Give it negative points.' },
+  { g: 'Bonus', k: 'sweep', l: 'Sweeping penalty', kind: 'bad', w: -3, f: fmtR0,
+    i: 'Sweepings bonus lost in Rand: the crew\'s sweepings bonus below its breaking bonus (a sweeping factor under 1 on the SWEEPINGS RATE table). The crew with the biggest penalty = 100%; crews without one = 0%. Give it negative points.' },
+  { g: 'Bonus', k: 'rman', l: 'Bonus per man', kind: 'hi', w: 0, f: fmtR0,
+    i: 'Payroll production + safety bonus ÷ the crew\'s labour (breaking + cleaning gang): bonus per labour unit per month. 100% = the best crew.' },
+  { g: 'Bonus', k: 'rsqm', l: 'Bonus cost per m²', kind: 'lo', w: 0, f: v => fmtR(v),
+    i: 'Payroll production + safety bonus ÷ m². Cheaper is better: the cheapest crew = 100%.' },
+  { g: 'Labour', k: 'att', l: 'Attendance', kind: 'nat', w: 2, f: v => fmtPct(v, 1),
+    i: 'Shifts worked ÷ the shifts the crew\'s people could have worked (worked + AWOP + sick leave + other lost shifts, shift register), breaking and cleaning gang. Already a percentage.' },
+  { g: 'Labour', k: 'awop', l: 'AWOP shifts', kind: 'bad', w: -1, f: v => fmtPct(v, 1),
+    i: 'AWOP shifts ÷ the shifts the crew\'s people could have worked. The crew with the highest AWOP rate = 100%. Give it negative points.' },
+  { g: 'Labour', k: 'm2person', l: 'm² per person', kind: 'hi', w: 0, f: v => fmtN(v, 1),
+    i: 'Total m² ÷ people paid in the breaking and cleaning gang (added over the months). Counts every person, not the bonus labour. 100% = the best crew.' },
+];
+const RK_GROUP_COLORS = { Production: ['#1565C0', '#42A5F5', '#0D47A1', '#64B5F6', '#1E88E5'], Safety: ['#2E7D32', '#66BB6A', '#C62828', '#8E0000', '#9E9D24'],
+                          Bonus: ['#E65100', '#FFB300', '#6D4C41'], Labour: ['#6A1B9A', '#AD1457', '#00838F'] };
+Object.assign(INFO, {
+  'rk-points': ['Points per Parameter', 'Each parameter turns a crew\'s real result into a percentage, then multiplies it by the points you give it. A crew\'s score is the sum. Your points are remembered in this browser.'],
+  'rk-scale': ['Percentages', '"Against the best crew": a crew\'s value ÷ the best crew\'s value (half the best m² per man = 50%). "Worst = 0%, best = 100%": spreads the crews out between the worst and the best. Parameters that already are percentages (attendance, incident-free months, months above entry level, safety achieved) are used as they are.'],
+  'rk-section': ['Section', 'Ranks only the crews of one section against each other. The best and worst crews used for the percentages are then the best and worst in that section.'],
+  'rk-min': ['Worked at least', 'Crews that worked fewer months than this are left out, so a crew with one good month does not top the list. The crews left out also do not count as best or worst crew.'],
+  'rk-show': ['Show', 'How many crews the table and chart show. The ranking itself always includes every crew that qualifies (the chart shows at most 30).'],
+  'rk-buttons': ['Reset / Set all to 0', 'Reset to defaults puts back the starting points (m² per man 5, total m² 2, months above entry level 2, incident-free months 4, sweeping penalty -3, attendance 2, AWOP -1). Set all to 0 clears every parameter so you can build your own.'],
+  'rk-h-rank': ['#', 'The crew\'s place by total points. Crews with exactly the same points share a place.'],
+  'rk-h-crew': ['Crew', 'The crew name. A crew is the breaking gang (BREAKNET) plus its cleaning gang (CLEANNET); backfill crews are left out (REV04 6.1.2.3).'],
+  'rk-h-section': ['Section', 'The crew\'s mining section.'],
+  'rk-h-months': ['Months', 'Months in the selection in which the crew worked.'],
+  'rk-h-total': ['Total Points', 'The sum of the points of every parameter: percentage × points, negative points taken off.'],
+  'rk-h-score': ['Score %', 'Total points ÷ the most points a crew can get (every positive parameter at 100%). It can be below 0% when negative points outweigh the rest.'],
+  'rk-chart': ['Points Make-up', 'The points each parameter added to (or took from) the crews shown, in ranking order. Negative points go to the left.'],
+  'rk-table': ['Crew Ranking', 'Score % = points ÷ the most points a crew can get (all positive points at 100%). Hover a points cell to see the crew\'s real value and its percentage. Only crews in the chosen section that worked at least the chosen number of months are ranked against each other.'],
+});
+RK_PARAMS.forEach(p => INFO['rk-p-' + p.k] = [p.l, p.i]);
+let _rkW = null;
+
+function rkLoadWeights() {
+  const d = {}; RK_PARAMS.forEach(p => d[p.k] = p.w);
+  try { const s = JSON.parse(localStorage.getItem('moab-rk-weights') || 'null'); if (s) Object.keys(d).forEach(k => { if (typeof s[k] === 'number') d[k] = s[k]; }); } catch (e) {}
+  _rkW = d;
+}
+function rkSaveWeights() { try { localStorage.setItem('moab-rk-weights', JSON.stringify(_rkW)); } catch (e) {} }
+
+async function loadLazyRank() {
+  if (_lazyLoaded.rank) return;
+  _lazyLoaded.rank = true;
+  showLoading();
+  try {
+    _cg = await cgFetch();
+    rkBuild();
+    renderRank();
+  } catch (e) {
+    _lazyLoaded.rank = false;
+    document.getElementById('rk-body').innerHTML = `<tr><td class="empty-state text-danger"><i class="bi bi-exclamation-triangle me-1"></i>Failed to load — ${esc(e.message.slice(0, 300))}</td></tr>`;
+  } finally { hideLoading(); }
+}
+
+function rkBuild() {
+  if (!_rkW) rkLoadWeights();
+  const sel = document.getElementById('rk-section'), cur = sel.value;
+  sel.querySelectorAll('option:not([value="ALL"])').forEach(o => o.remove());
+  [...new Set(_cg.crews.map(r => r.section))].sort().forEach(x => sel.appendChild(new Option(x, x)));
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  else if (state.section && state.section !== 'ALL' && [...sel.options].some(o => o.value === state.section)) sel.value = state.section;
+  const nP = _cg.periods.length, mn = document.getElementById('rk-min');
+  mn.max = Math.max(nP, 1);
+  if (!mn.dataset.touched) mn.value = Math.min(3, Math.max(nP, 1));
+  if (sel.dataset.wired) return;
+  sel.dataset.wired = '1';
+  const groups = [...new Set(RK_PARAMS.map(p => p.g))];
+  document.getElementById('rk-weights').innerHTML = groups.map(g => `<div class="col-md-6 col-xl-3"><div class="border rounded p-2 h-100">
+      <div class="fw-semibold small text-uppercase text-muted mb-1">${g}</div>
+      ${RK_PARAMS.filter(p => p.g === g).map(p => `<div class="d-flex align-items-center gap-2 py-1">
+        <span class="small flex-grow-1">${p.l}${ib('rk-p-' + p.k)}</span>
+        <input type="number" step="0.5" class="form-control form-control-sm text-end rk-w" data-k="${p.k}" style="width:72px">
+      </div>`).join('')}
+    </div></div>`).join('');
+  rkFillWeights();
+  document.querySelectorAll('.rk-w').forEach(el => el.addEventListener('input', () => {
+    const v = parseFloat(String(el.value).replace(',', '.'));
+    _rkW[el.dataset.k] = isNaN(v) ? 0 : v;
+    el.classList.toggle('text-danger', _rkW[el.dataset.k] < 0);
+    rkSaveWeights(); renderRank();
+  }));
+  document.getElementById('rk-reset').onclick = () => { _rkW = null; try { localStorage.removeItem('moab-rk-weights'); } catch (e) {} rkLoadWeights(); rkFillWeights(); renderRank(); };
+  document.getElementById('rk-zero').onclick = () => { Object.keys(_rkW).forEach(k => _rkW[k] = 0); rkSaveWeights(); rkFillWeights(); renderRank(); };
+  mn.addEventListener('input', () => { mn.dataset.touched = '1'; renderRank(); });
+  ['rk-section', 'rk-scale', 'rk-show'].forEach(id => document.getElementById(id).addEventListener('change', renderRank));
+}
+
+function rkFillWeights() {
+  document.querySelectorAll('.rk-w').forEach(el => { el.value = _rkW[el.dataset.k]; el.classList.toggle('text-danger', _rkW[el.dataset.k] < 0); });
+}
+
+function rkCrews() {
+  const sec = document.getElementById('rk-section').value, by = {};
+  _cg.crews.forEach(r => {
+    if (sec !== 'ALL' && r.section !== sec) return;
+    const c = by[r.crew] || (by[r.crew] = { crew: r.crew, section: r.section, n: 0, m2: 0, adj: 0, clab: 0, lab: 0, worked: 0, avail: 0, people: 0, awop: 0,
+      brk: 0, safb: 0, sweep: 0, paid: 0, entry: 0, clean: 0, lti: 0, lol: 0, gc: 0 });
+    c.n++; c.m2 += r.m2; c.adj += r.adj_m2; c.clab += r.crew_lab; c.lab += r.labour; c.worked += r.worked; c.avail += r.avail;
+    c.people += r.people; c.awop += r.awop; c.brk += r.brk; c.safb += r.safb; c.sweep += r.sweep_lost; c.paid += r.paid_prod + r.paid_saf;
+    if (r.brk_ok) c.entry++;
+    if (!(r.dress || r.lti || r.lol || r.gcn)) c.clean++;
+    c.lti += r.lti; c.lol += r.lol ? 1 : 0; c.gc += r.gcn;
+  });
+  const clamp = v => Math.max(0, Math.min(1, v));
+  return Object.values(by).map(c => ({
+    crew: c.crew, section: c.section, months: c.n,
+    v: {
+      m2man: c.clab ? c.adj / c.clab : null, m2: c.m2, m2m: c.m2 / c.n, entry: c.entry / c.n, m2shift: c.worked ? c.m2 / c.worked : null,
+      clean: c.clean / c.n, safach: c.brk > 0 ? clamp(c.safb / c.brk) : null, lti: c.lti, lol: c.lol, gc: c.gc,
+      sweep: c.sweep, rman: c.lab ? c.paid / c.lab : null, rsqm: c.m2 > 0 ? c.paid / c.m2 : null,
+      att: c.avail ? clamp(c.worked / c.avail) : null, awop: c.avail ? c.awop / c.avail : null, m2person: c.people ? c.m2 / c.people : null,
+    },
+  }));
+}
+
+function renderRank() {
+  if (!_cg) return;
+  const minM = Math.max(1, parseInt(document.getElementById('rk-min').value, 10) || 1);
+  const scale = document.getElementById('rk-scale').value;
+  const crews = rkCrews().filter(c => c.months >= minM);
+  const active = RK_PARAMS.filter(p => _rkW[p.k]);
+  // percentage of each crew per parameter, against the crews being ranked
+  active.forEach(p => {
+    const vals = crews.map(c => c.v[p.k]).filter(v => v != null && isFinite(v));
+    const mx = vals.length ? Math.max(...vals) : 0, mn = vals.length ? Math.min(...vals) : 0;
+    crews.forEach(c => {
+      const v = c.v[p.k];
+      let pct = null;
+      if (v != null && isFinite(v)) {
+        if (p.kind === 'nat') pct = v;
+        else if (scale === 'range') pct = mx === mn ? (p.kind === 'bad' ? (mx > 0 ? 1 : 0) : 1)
+                                         : (p.kind === 'lo' ? (mx - v) / (mx - mn) : (v - mn) / (mx - mn));
+        else if (p.kind === 'lo') pct = v > 0 ? mn / v : (v === mn ? 1 : 0);
+        else pct = mx > 0 ? Math.max(0, v) / mx : 0;
+        pct = Math.max(0, Math.min(1, pct));
+      }
+      (c.pct || (c.pct = {}))[p.k] = pct;
+      (c.pts || (c.pts = {}))[p.k] = (pct || 0) * _rkW[p.k];
+    });
+  });
+  const maxPos = active.reduce((t, p) => t + Math.max(0, _rkW[p.k]), 0);
+  crews.forEach(c => { c.score = active.reduce((t, p) => t + c.pts[p.k], 0); c.scorePct = maxPos ? c.score / maxPos : null; });
+  crews.sort((a, b) => b.score - a.score || b.v.m2 - a.v.m2);
+  crews.forEach((c, i) => c.rank = (i && Math.abs(c.score - crews[i - 1].score) < 1e-9) ? crews[i - 1].rank : i + 1);
+  const showN = parseInt(document.getElementById('rk-show').value, 10);
+  const shown = showN ? crews.slice(0, showN) : crews;
+  document.getElementById('rk-note').textContent = `${crews.length} crews ranked · most points possible ${fmtN(maxPos, 1)}`;
+
+  const medal = r => r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : '';
+  active.forEach(p => INFO['rk-ph-' + p.k] = [p.l, p.i + ' Points = percentage × ' + fmtN(_rkW[p.k], 1) + '. The small number under the points is the crew\'s real value.']);
+  document.getElementById('rk-head').innerHTML = `<tr><th>#${ib('rk-h-rank')}</th><th>Crew${ib('rk-h-crew')}</th><th>Section${ib('rk-h-section')}</th><th class="text-end">Months${ib('rk-h-months')}</th>
+    ${active.map(p => `<th class="text-end">${p.l}${ib('rk-ph-' + p.k)}<br><span class="badge ${_rkW[p.k] < 0 ? 'bg-danger' : 'bg-secondary'}">${_rkW[p.k] > 0 ? '+' : ''}${fmtN(_rkW[p.k], 1)} pts</span></th>`).join('')}
+    <th class="text-end">Total Points${ib('rk-h-total')}</th><th class="text-end" style="min-width:140px">Score %${ib('rk-h-score')}</th></tr>`;
+  document.getElementById('rk-body').innerHTML = !active.length
+    ? '<tr><td colspan="6" class="empty-state">Give at least one parameter some points.</td></tr>'
+    : !shown.length ? `<tr><td colspan="${active.length + 6}" class="empty-state">No crews worked ${minM} month(s) or more in this selection.</td></tr>`
+    : shown.map(c => {
+      const sp = c.scorePct, w = sp == null ? 0 : Math.max(0, Math.min(1, sp)) * 100;
+      return `<tr data-crew="${esc(c.crew)}" data-section="${esc(c.section)}" style="cursor:pointer">
+        <td class="fw-semibold">${c.rank} ${medal(c.rank)}</td><td class="fw-semibold">${esc(c.crew)}</td><td>${esc(c.section)}</td><td class="text-end">${c.months}</td>
+        ${active.map(p => {
+          const v = c.v[p.k], pc = c.pct[p.k];
+          const tip = `${p.l}: ${v == null ? 'n/a' : p.f(v)} → ${pc == null ? 'n/a (0 points)' : fmtPct(pc, 0)} × ${fmtN(_rkW[p.k], 1)}`;
+          return `<td class="text-end ${c.pts[p.k] < 0 ? 'delta-warn' : ''}" title="${esc(tip)}">${fmtN(c.pts[p.k], 2)}<div class="small text-muted">${v == null ? 'n/a' : p.f(v)}</div></td>`;
+        }).join('')}
+        <td class="text-end fw-bold">${fmtN(c.score, 2)}</td>
+        <td class="text-end"><div class="d-flex align-items-center gap-2"><div class="flex-grow-1 bg-light rounded" style="height:8px">
+          <div class="rounded" style="height:8px;width:${w}%;background:${sp != null && sp < 0 ? '#dc3545' : '#1565C0'}"></div></div>
+          <span class="fw-semibold">${sp == null ? '—' : fmtPct(sp, 0)}</span></div></td></tr>`;
+    }).join('');
+  document.querySelectorAll('#rk-body tr[data-crew]').forEach(tr => tr.addEventListener('dblclick', () => {
+    const c = tr.dataset.crew;
+    if (!_cgPick.includes(c)) { _cgPick = [c].concat(_cgPick).slice(0, CG_MAX); }
+    showSubTab('tab-detail', 4);
+    if (_lazyLoaded.compare) renderCompare();
+  }));
+
+  // stacked points chart
+  const top = shown.slice(0, 30);
+  document.getElementById('rk-chart-wrap').style.height = Math.max(220, top.length * 26 + 80) + 'px';
+  const gi = {};
+  makeChart('chart-rk', {
+    type: 'bar',
+    data: {
+      labels: top.map(c => `${c.rank}. ${c.crew}`),
+      datasets: active.map(p => {
+        const cols = RK_GROUP_COLORS[p.g]; gi[p.g] = (gi[p.g] || 0);
+        const col = cols[gi[p.g]++ % cols.length];
+        return { label: `${p.l} (${_rkW[p.k] > 0 ? '+' : ''}${fmtN(_rkW[p.k], 1)})`, data: top.map(c => +c.pts[p.k].toFixed(3)), backgroundColor: col, stack: 's' };
+      }),
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${fmtN(ctx.parsed.x, 2)} pts`,
+                                footer: items => `Total: ${fmtN(top[items[0].dataIndex].score, 2)} pts` } } },
+      scales: { x: { stacked: true, grid: { color: '#eee' }, title: { display: true, text: 'Points' } }, y: { stacked: true, grid: { display: false } } },
+    },
+  });
+  initInfo(document.getElementById('tab-detail'));
+}
+
 
 // Crew performance (Gang Analysis → 4). The API gives one row per crew per month; the page adds them
 // up for the chosen period and section.

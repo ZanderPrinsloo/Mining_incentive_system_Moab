@@ -75,6 +75,8 @@ def create_app():
                      endpoint="labour")
     app.add_url_rule("/api/crew-labour", view_func=api(lambda: queries.crew_labour(filters())),
                      endpoint="crew_labour")
+    app.add_url_rule("/api/gang-compare", view_func=api(lambda: queries.gang_compare(filters())),
+                     endpoint="gang_compare")
     app.add_url_rule("/api/crews", view_func=api(lambda: queries.crew_performance(filters())),
                      endpoint="crews")
     app.add_url_rule("/api/sqm", view_func=api(lambda: queries.sqm_distribution(filters())),
