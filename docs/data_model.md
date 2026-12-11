@@ -16,7 +16,7 @@ this program only reads. Re-run the scripts in `scripts/` after any data refresh
 | Section-linked gangs | `SECTIONLINKINGEARN<P>` | In-direct participants paid on the section averages (type EQUIPPING). |
 | Settings | `RATES`, `FACTORS`, `CALENDAR` | Read only, for the "Policy vs System" tab. |
 | Attendance | `BONUSSHIFTS` | Daily ADTeam codes (policy page 20), same layout as Doornkop. |
-| **Excluded** | `MINERSEARN<P>`, payroll `TABLENAME = 'MINERSEARN'` | MinersEarn (stope miners: DR, 52, 71B) is never read. |
+| **Excluded** | `MINERSEARN<P>`, payroll `TABLENAME = 'MINERSEARN'` | MinersEarn (stope miners: DR, 52, 71B) is excluded from every total; its payroll sum is shown as a note only. |
 
 ## PAYROLL codes (stope team, TABLENAME = PARTICIPANTSEARN)
 

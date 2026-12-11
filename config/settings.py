@@ -167,6 +167,12 @@ WEB_PORT = int(os.getenv("WEB_PORT", settings.web.port))
 WEB_DEBUG = bool(_env_bool("WEB_DEBUG", settings.web.debug))
 
 
+def describe() -> str:
+    """The effective database settings for the log (never the password)."""
+    auth = "Windows authentication" if _db.eff_windows_auth else f"SQL login {_db.eff_username!r}"
+    return f"database {_db.eff_database!r} on {_db.eff_server!r}, {auth}, driver {_db.eff_driver!r}"
+
+
 def db_configured() -> bool:
     return bool(_db.eff_server and _db.eff_database)
 

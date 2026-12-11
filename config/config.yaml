@@ -36,7 +36,7 @@ scope:
   # 52 face advance, HM top-up and 71 safety): the direct crews on GANGLINKEARN (BREAKNET = breaking gang,
   # CLEANNET = cleaning gang, BACKFILL = backfill / centre gully crew), and the in-direct participants
   # (EQUIPPING: equipping crews on GANGLINKEARN and the section-linked gangs paid on section averages).
-  # MinersEarn (stope miners, TABLENAME = MINERSEARN) is excluded and never read.
+  # MinersEarn (stope miners, TABLENAME = MINERSEARN) is excluded; the dashboard shows its total as a note only.
   gang_types:
     - BREAKNET
     - CLEANNET

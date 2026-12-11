@@ -8,7 +8,8 @@ Verified data rules (see docs/data_model.md; re-check with scripts/verify_*.py):
   corrections; RECOVERY rows withhold an *earlier* period's overpayment and are reported apart.
 - Stope team money = PAYROLL rows with TABLENAME = PARTICIPANTSEARN: KA (stope team bonus = break +
   sweepings - AWOP + penalty), 52 (crew face advance bonus), HM (top-up bonus) = production; 71 = safety
-  (incl. the safety representative bonus). MinersEarn (TABLENAME = MINERSEARN) is excluded and never read.
+  (incl. the safety representative bonus). MinersEarn (TABLENAME = MINERSEARN, the stoping miners' own scheme) is
+  excluded from every total; its sum is shown as a note only, as at the other Harmony mines.
 - m²: PRODUCTIONEARN<P> holds one row per section + workplace (a survey import is sometimes loaded twice:
   identical rows) -> MAX per section + workplace, exactly as iCalc reads it.
   Actual m² = WPTOTALM2 (stope + ledge m² from survey); WPTOTALM2ADJ = WPTOTALM2 x WPADJUSTMENTRATE.
@@ -362,8 +363,15 @@ def _load_period(p):
         g = (gang or "").upper()
         return gang_map.get(g) or _nearest_type(history, g, p) or UNMAPPED
 
-    # Employee-level stope team payroll rows (TABLENAME = PARTICIPANTSEARN; MinersEarn is not read),
-    # aggregated after resolving gangs.
+    # Stoping miners (TABLENAME = MINERSEARN): their own scheme, never part of any stope team total. Read only for the
+    # "excluded" note, the same as at the other Harmony mines: every row of the month, corrections included,
+    # recoveries (gang RECOVERY...) left out.
+    miners = rows("""
+        SELECT RTRIM(SECTION) AS section, SUM(TRY_CAST(EARNINGSVALUE AS float)) AS value
+        FROM PAYROLL WHERE RTRIM(PERIOD) = :p AND RTRIM(TABLENAME) = 'MINERSEARN' AND GANG NOT LIKE 'RECOVERY%'
+        GROUP BY RTRIM(SECTION)""", p=p)
+
+    # Employee-level stope team payroll rows (TABLENAME = PARTICIPANTSEARN), aggregated after resolving gangs.
     raw = rows(f"""
         SELECT RTRIM(SECTION) AS section, RTRIM(GANG) AS gang, RTRIM(EARNINGSCODE) AS code,
                RTRIM(EMPLOYEE_NO) AS emp, RTRIM(EARNINGSSIGN) AS sign,
@@ -534,6 +542,7 @@ def _load_period(p):
     return {
         "period": p,
         "payroll": payroll,
+        "miners": miners,
         "employees": employees,
         "workplaces": workplaces,
         "gangs": gangs,
@@ -695,7 +704,8 @@ def _period_summary(f, p):
     facts = period_facts(p)
     s = {"period": p, "partial": facts["partial"], "paid_ratio": facts["paid_ratio"],
          "production": 0.0, "safety": 0.0, "gross": 0.0, "corrections": 0.0, "recoveries": 0.0,
-         "team": 0.0, "excluded_other": 0.0}
+         "team": 0.0, "excluded_other": 0.0,
+         "excluded_miners": sum(m["value"] or 0.0 for m in facts["miners"] if f.sec_ok(m["section"]))}
     # Stope team payroll on gangs outside the scope (e.g. a gang type not found) -- shown as a note only.
     for r in facts["payroll"]:
         if r["kind"] != "recovery" and f.sec_ok(r["section"]) and r["gang_type"] not in SCOPE:
@@ -727,7 +737,7 @@ def _period_summary(f, p):
 
 def _sum_summaries(items):
     keys = ["production", "safety", "gross", "corrections", "recoveries", "bonus", "team",
-            "m2", "adj_m2", "excluded_other"]
+            "m2", "adj_m2", "excluded_miners", "excluded_other"]
     tot = {k: sum(i[k] for i in items) for k in keys}
     n = len(items) or 1
     for k in ("gangs", "breaking_gangs", "workplaces", "employees"):

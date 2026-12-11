@@ -1940,8 +1940,9 @@ function renderKpi(k) {
   set('kpi-r-sqm', fmtR(c.r_per_m2) + '/m²');
   set('kpi-periods', c.periods);
 
-  document.getElementById('scope-excluded').innerHTML = c.excluded_other
-    ? `<strong>EXCLUDED:</strong> ${fmtR(c.excluded_other)} stope team payroll on gangs without a known gang type.` : '';
+  document.getElementById('scope-excluded').innerHTML = (c.excluded_miners || c.excluded_other)
+    ? `<strong>EXCLUDED:</strong> Stoping miners ${fmtR(c.excluded_miners)} (MinersEarn: the miners' own scheme, paid apart from the stope team bonus)`
+      + (Math.abs(c.excluded_other) >= 0.005 ? ` and ${fmtR(c.excluded_other)} stope team payroll on gangs without a known gang type.` : '.') : '';
   document.getElementById('pre-m2-note').textContent = c.adj_m2 ? `; after those factors the selected months total ${fmtN(c.adj_m2)} m² (WPTOTALM2ADJ)` : '';
   const alertEl = document.getElementById('partial-alert');
   const partial = c.partial_periods || [];

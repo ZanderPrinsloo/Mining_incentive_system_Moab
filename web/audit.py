@@ -352,8 +352,16 @@ def build_audit_pack(f):
                  f"{_where(periods, sections, None, "KIND <> 'recovery'", f'GANGTYPE NOT IN ({_q(scope)})')};")
     s.add("Excluded: stope team payroll on gangs without a known gang type", cur_k["excluded_other"], PAY, PAYCOLS,
           "Stope team payroll whose gang is not found in any gang-link, section-link or participant table (gang type UNMAPPED). "
-          "Shown on the dashboard as a note only. Stope miners (MinersEarn) are not read at all.",
+          "Shown on the dashboard as a note only.",
           other_sql, run(other_sql))
+    miners_sql = ("SELECT ROUND(SUM(TRY_CAST(EARNINGSVALUE AS float)), 2) AS value FROM PAYROLL "
+                  f"WHERE RTRIM(TABLENAME) = 'MINERSEARN' AND GANG NOT LIKE 'RECOVERY%' AND RTRIM(PERIOD) IN ({_q(periods)})"
+                  + (f" AND RTRIM(SECTION) IN ({_q(sections)})" if sections else "") + ";")
+    s.add("Excluded: stoping miners (PAYROLL rows with TABLENAME = MINERSEARN)", cur_k["excluded_miners"], "PAYROLL",
+          "TABLENAME, PERIOD, SECTION, GANG, EARNINGSVALUE",
+          "The stoping miners' own scheme: every MINERSEARN payroll row of the months, corrections included, recoveries "
+          "left out. Never part of the stope team bonus; shown on the dashboard as a note only, as at the other Harmony mines.",
+          miners_sql, run(miners_sql))
     gang_sql = (f"SELECT ROUND(COUNT(*) * 1.0 / {n}, 4) AS value FROM #gangs WHERE "
                 f"{_where(periods, sections, types)};")
     s.add("Gang count / month", cur_k["gangs"], f"GANGLINKEARN<month> for months {plist}", "GANG, SECTION, GANGTYPE",

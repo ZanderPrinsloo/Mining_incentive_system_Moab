@@ -84,9 +84,15 @@ class DashboardService(win32serviceutil.ServiceFramework):
         try:
             from waitress import create_server
             from config import settings
+            from web import queries
             from web.app import app
+            log.info("config: %s", settings.describe())
+            try:
+                log.info("database check: %s", queries.health())
+            except Exception:  # noqa: BLE001
+                log.exception("database check failed")
             host = os.getenv("HOST", "0.0.0.0")
-            port = int(os.getenv("PORT", settings.WEB_PORT))
+            port = int(os.getenv("PORT", "5004"))
             threads = int(os.getenv("WEB_THREADS", "8"))
             self.server = create_server(app, host=host, port=port, threads=threads)
             log.info("serving on http://%s:%s", host, port)
